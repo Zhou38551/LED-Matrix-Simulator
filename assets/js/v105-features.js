@@ -1,4 +1,4 @@
-// v105‑features.js v1.0.5‑beta final fix
+// v105-features.js v1.0.5-beta final fix
 (() => {
   'use strict';
   const EULA_KEY = "ledMatrixEulaAccepted";
@@ -6,8 +6,8 @@
   const DEFAULT_REGION = "uk";
 
   const regionConfig = {
-    "china-mainland": { lang: "zh‑CN", label: "China (Mainland)" },
-    "china‑hmt": { lang: "zh‑TW", label: "China (HMT)" },
+    "china-mainland": { lang: "zh-CN", label: "China (Mainland)" },
+    "china-hmt": { lang: "zh-TW", label: "China (HMT)" },
     "uk": { lang: "en", label: "UK" },
     "usa": { lang: "en", label: "USA" }
   };
@@ -17,14 +17,14 @@
     modal.id = "eulaModal";
     modal.style.cssText = `
       position:fixed;inset:0;background:rgba(0,0,0,0.75);
-      z‑index:99999;
-      display:flex;align‑items:center;justify‑content:center;
-      pointer‑events:auto;
+      z-index:99999;
+      display:flex;align-items:center;justify-content:center;
+      pointer-events:auto;
     `;
     modal.innerHTML = `
-      <div style="background:#181828;padding:24px;max‑width:600px;width:90%;border‑radius:8px;color:#eee;">
+      <div style="background:#181828;padding:24px;max-width:600px;width:90%;border-radius:8px;color:#eee;">
         <h2 style="margin:0 0 16px;">End User License Agreement</h2>
-        <div id="eulaContent" style="max‑height:300px;overflow:auto;margin‑bottom:20px;line‑height:1.6;">
+        <div id="eulaContent" style="max-height:300px;overflow:auto;margin-bottom:20px;line-height:1.6;">
 ⚠️Important: This is beta preview software for personal study and hobby demonstration only, NOT for official commercial production.
 
 1. License Grant
@@ -46,7 +46,7 @@ All settings and region preferences are stored locally inside your browser; NO d
 Clicking Accept means you have read and accept the full agreement.
 If you select Decline, you may only view static page; most interactive features will be locked.
         </div>
-        <div style="display:flex;gap:12px;justify‑content:flex‑end;">
+        <div style="display:flex;gap:12px;justify-content:flex-end;">
           <button id="eulaReject" style="padding:8px 16px;cursor:pointer;">Reject</button>
           <button id="eulaAccept" style="padding:8px 16px;cursor:pointer;">Accept</button>
         </div>
@@ -56,7 +56,7 @@ If you select Decline, you may only view static page; most interactive features 
     return modal;
   }
 
-  // 修复：HTML按钮id是 btnSettings，不是 settingsBtn
+  // 修正：html按钮id为 btnSettings，拒绝EULA不会禁用设置按钮
   function lockApp() {
     document.querySelectorAll("button,input,select,textarea").forEach(el => {
       if (el.id !== "btnSettings") {
