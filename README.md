@@ -3,6 +3,10 @@
 
 🔗 **在线体验 / Online Demo**：https://Zhou38551.github.io/LED-Matrix-Simulator/
 
+## 👥 维护者 / Maintainers
+- [@Zhou38551](https://github.com/Zhou38551)
+- [@KultaLoisto763](https://github.com/KultaLoisto763)
+
 ## 📷 预览 / Screenshots
 ![demo_main](screenshots/demo_main.png)
 ![demo_hzk16](screenshots/demo_hzk16.png)
@@ -18,14 +22,19 @@
 - Pure frontend, no installation required, run directly in browser
 - 适合制作公交/地铁报站LED效果图
 - Ideal for bus & subway LED destination sign preview
-- - 地区预设设置面板，一键加载各地公交地铁LED模板
+- 地区预设设置面板，一键加载各地公交地铁LED模板
 - Region setting panel, load regional transit LED templates with one click
 
 ## 📦 使用方式 / Usage
 1. 在线：点上方链接直接打开
    Online: Click the link above to start
-2. 本地：下载源码，双击 index.html 即可
-   Local: Download source code, open index.html
+2. 本地：启动本地静态服务器（如 VS Code Live Server）打开 index.html
+   Local: serve the folder with a static server (e.g. VS Code Live Server) and open index.html
+
+> 不要直接双击 index.html，`file://` 协议下部分浏览器 API 不可用。
+> Do not open index.html directly via file://, some browser APIs are unavailable under that protocol.
 
 ## 📜 开源协议 / License
-MIT License
+MIT License — Copyright (c) 2026 Zhou38551, KultaLoisto763
+网页内另有 EULA 弹窗许可条款，二者冲突时以仓库 MIT LICENSE 为准。
+The in-app EULA popup is supplementary; the repository MIT LICENSE prevails.
