@@ -1,4 +1,4 @@
-// v105-features.js - fix: EULA missing + safer lock
+// v105‑features.js v1.0.5‑beta final fix
 (() => {
   'use strict';
   const EULA_KEY = "ledMatrixEulaAccepted";
@@ -6,8 +6,8 @@
   const DEFAULT_REGION = "uk";
 
   const regionConfig = {
-    "china-mainland": { lang: "zh-CN", label: "China (Mainland)" },
-    "china-hmt": { lang: "zh-TW", label: "China (HMT)" },
+    "china-mainland": { lang: "zh‑CN", label: "China (Mainland)" },
+    "china‑hmt": { lang: "zh‑TW", label: "China (HMT)" },
     "uk": { lang: "en", label: "UK" },
     "usa": { lang: "en", label: "USA" }
   };
@@ -17,16 +17,36 @@
     modal.id = "eulaModal";
     modal.style.cssText = `
       position:fixed;inset:0;background:rgba(0,0,0,0.75);
-      z-index:99999;
-      display:flex;align-items:center;justify-content:center;
+      z‑index:99999;
+      display:flex;align‑items:center;justify‑content:center;
+      pointer‑events:auto;
     `;
     modal.innerHTML = `
-      <div style="background:#181828;padding:24px;max-width:600px;width:90%;border-radius:8px;color:#eee;">
+      <div style="background:#181828;padding:24px;max‑width:600px;width:90%;border‑radius:8px;color:#eee;">
         <h2 style="margin:0 0 16px;">End User License Agreement</h2>
-        <div id="eulaContent" style="max-height:300px;overflow:auto;margin-bottom:20px;line-height:1.6;">
-          Loading EULA...
+        <div id="eulaContent" style="max‑height:300px;overflow:auto;margin‑bottom:20px;line‑height:1.6;">
+⚠️Important: This is beta preview software for personal study and hobby demonstration only, NOT for official commercial production.
+
+1. License Grant
+You may use this LED‑Matrix‑Simulator free‑of‑charge provided you fully accept all terms of this agreement.
+Source code is licensed under MIT License. Beta releases are NOT recommended for any commercial or production‑grade deployment.
+
+2. User Obligations
+‑ Do NOT use this software to generate illegal, harmful, defamatory or offensive content.
+‑ You take full responsibility for all images and video outputs you generate.
+‑ Do NOT sell, rent or monetize this software or its derivative works as paid service.
+
+3. Disclaimer of Warranty
+This software is provided "as‑is" without warranty of any kind.
+Authors shall not be liable for any direct or indirect damages arising out of your use of this software.
+
+4. Local‑Storage Data
+All settings and region preferences are stored locally inside your browser; NO data will be uploaded to remote servers.
+
+Clicking Accept means you have read and accept the full agreement.
+If you select Decline, you may only view static page; most interactive features will be locked.
         </div>
-        <div style="display:flex;gap:12px;justify-content:flex-end;">
+        <div style="display:flex;gap:12px;justify‑content:flex‑end;">
           <button id="eulaReject" style="padding:8px 16px;cursor:pointer;">Reject</button>
           <button id="eulaAccept" style="padding:8px 16px;cursor:pointer;">Accept</button>
         </div>
@@ -36,61 +56,31 @@
     return modal;
   }
 
-  async function loadEulaText() {
-    try {
-      const res = await fetch("EULA.md");
-      if (!res.ok) throw new Error("EULA not found");
-      return await res.text();
-    } catch (err) {
-      console.warn("EULA.md fetch failed, use built-in text", err);
-      return `
-LED Matrix Simulator
-Open Source License Notice
-
-This software is open source, free to use, modify and redistribute,
-please follow the license terms in repository.
-      `;
-    }
-  }
-
-  // 只锁功能控件，保留设置按钮，兼容多种 id 写法
+  // 修复：HTML按钮id是 btnSettings，不是 settingsBtn
   function lockApp() {
     document.querySelectorAll("button,input,select,textarea").forEach(el => {
-      const isSettingBtn = el.id === "settingsBtn" || el.dataset.role === "settings";
-      if (!isSettingBtn) {
+      if (el.id !== "btnSettings") {
         el.disabled = true;
       }
     });
   }
 
-  async function init() {
-    console.log("v105-features init start");
+  function init() {
     let savedRegion = localStorage.getItem(REGION_KEY);
     if (!regionConfig[savedRegion]) savedRegion = DEFAULT_REGION;
-
     window.__ledRegion = savedRegion;
     window.__ledRegionConfig = regionConfig;
-    console.log("region set:", savedRegion);
 
     const accepted = localStorage.getItem(EULA_KEY) === "true";
     if (!accepted) {
-      console.log("EULA not accepted, show modal");
       const modal = createEulaModal();
-      const contentEl = document.getElementById("eulaContent");
-      const eulaText = await loadEulaText();
-      contentEl.innerText = eulaText;
-
-      document.getElementById("eulaAccept").addEventListener("click", () => {
+      document.getElementById("eulaAccept").onclick = () => {
         localStorage.setItem(EULA_KEY, "true");
         modal.remove();
-        console.log("EULA accepted");
-      });
-      document.getElementById("eulaReject").addEventListener("click", () => {
+      };
+      document.getElementById("eulaReject").onclick = () => {
         lockApp();
-        console.log("EULA rejected, lock features");
-      });
-    } else {
-      console.log("EULA already accepted");
+      };
     }
   }
 
