@@ -1,8 +1,7 @@
-// settings.js — v1.0.5‑beta fixed
+// settings.js — v1.0.5‑beta (trimmed, work with v105‑features.js)
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
-    const EULA_KEY = 'ledMatrixEulaAccepted';
     const CONTROLLER_KEY = '__ledMatrixSettingsV104Controller';
 
     const defaults = Object.freeze({
@@ -26,11 +25,7 @@
             "下一站：XX站",
             "本次列车开往XX方向",
             "请站稳扶好",
-            "文明乘车 先下后上",
-            "【杭州地铁】下一站 钱江路",
-            "【杭州地铁】开往 吴山广场",
-            "【杭州地铁】请小心站台空隙",
-            "【杭州地铁】注意脚下安全"
+            "文明乘车 先下后上"
         ],
         "china-hmt": [
             "下一站：XX站",
@@ -61,10 +56,6 @@
       .v104-modal .section-title{font-size:.75rem;color:#d0d0e0}.v104-extra{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.v104-extra .control-group{min-width:150px}.v104-extra input[type=checkbox]{accent-color:#ff4a4a;width:16px;height:16px}.v104-extra select,.v104-extra input[type=range]{width:100%}
       .v104-region{max-width:320px;margin-top:12px}.v104-about{line-height:1.7;color:var(--text-secondary,#999)}.v104-about a{color:#ff8c3a}.v104-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:14px}
       body.modal-open{overflow:hidden}
-      .eula-modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:16px}
-      .eula-box{width:min(720px,100%);max-height:85vh;overflow:auto;background:var(--surface);border:1px solid var(--border);padding:24px;color:var(--text)}
-      .eula-content{white-space:pre-wrap;font-size:0.82rem;line-height:1.6;margin:16px 0}
-      .eula-buttons{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
       @media(max-width:520px){.v104-box{padding:14px}.v104-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v104-tab{padding:8px 5px}}
     `;
 
@@ -114,57 +105,8 @@
         }
     };
 
-    const showEulaModal = async(readOnly = false)=>{
-        return new Promise((resolve)=>{
-            const old = document.querySelector('.eula-modal');
-            if(old) old.remove();
-            const modal = document.createElement('div');
-            modal.className = 'eula-modal';
-            fetch('EULA.md').then(r=>r.text()).then(raw=>{
-                modal.innerHTML = `
-                <div class="eula-box">
-                    <h2>End‑User License Agreement / 最终用户使用许可协议</h2>
-                    <div class="eula-content">${raw}</div>
-                    <div class="eula-buttons">
-                        ${readOnly
-                            ? `<button class="btn btn-outline eula-close">Close</button>`
-                            : `<button class="btn btn-outline eula-decline">Decline</button><button class="btn btn-primary eula-accept">Accept</button>`
-                        }
-                    </div>
-                </div>`;
-                document.body.appendChild(modal);
-                if(readOnly){
-                    modal.querySelector('.eula-close').onclick = ()=>{ modal.remove(); resolve(null); };
-                    return;
-                }
-                modal.querySelector('.eula-accept').onclick = ()=>{
-                    localStorage.setItem(EULA_KEY,'1');
-                    modal.remove(); resolve(true);
-                };
-                modal.querySelector('.eula-decline').onclick = ()=>{
-                    modal.remove(); resolve(false);
-                };
-            }).catch(()=>{
-                modal.innerHTML = `<div class="eula-box"><p>Cannot load EULA.md</p><div class="eula-buttons"><button class="btn btn-outline eula-close">Close</button></div></div>`;
-                document.body.appendChild(modal);
-                modal.querySelector('.eula-close').onclick = ()=>modal.remove();
-                resolve(null);
-            });
-        });
-    };
-
-    const init = async () => {
+    const init = () => {
         if (window[CONTROLLER_KEY]) window[CONTROLLER_KEY].destroy();
-
-        // EULA 首次访问校验
-        const eulaAccepted = localStorage.getItem(EULA_KEY);
-        if(!eulaAccepted){
-            const ok = await showEulaModal(false);
-            if(!ok){
-                document.body.style.pointerEvents = 'none';
-                return;
-            }
-        }
 
         const openButtonOriginal = document.getElementById('btnSettings') || document.getElementById('btnOpenSettings');
         const oldModal = document.getElementById('settingModal');
@@ -206,7 +148,6 @@
         const tabs = modal.querySelector('.v104-tabs');
         const closeButton = modal.querySelector('#btnCloseSettings');
 
-        // ⚠️关键：不再移动页面.control‑panel进弹窗！只在弹窗内生成自己的标签内容
         const groups = [
             { id: 'basic', label: 'Basic settings' },
             { id: 'about', label: 'About' }
@@ -221,7 +162,7 @@
             tabs.appendChild(tab);
         }
 
-        // basic 面板（地区）
+        // basic 地区面板
         const basicSec = document.createElement('section');
         basicSec.className = 'control-section';
         basicSec.dataset.v104Group = 'basic';
@@ -240,7 +181,7 @@
         groupSections.basic.push(basicSec);
         regionSelect = basicSec.querySelector('#v104-region');
 
-        // about面板
+        // about面板（移除EULA按钮，由v105‑features.js动态插入）
         const aboutSection = document.createElement('section');
         aboutSection.className = 'control-section v104-about';
         aboutSection.dataset.v104Group = 'about';
@@ -250,20 +191,14 @@
         <p>Open‑source LED dot‑matrix sign simulator.</p>
         <p><a href="https://github.com/Zhou38551/LED‑Matrix‑Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
         <div style="margin‑top:12px;display:flex;gap:8px;flex‑wrap:wrap;">
-            <button class="btn btn-outline" id="v104‑eula‑view" type="button">View EULA</button>
             <button class="btn btn-outline" id="v104‑reset" type="button">Reset all settings</button>
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
 
-        // EULA查看按钮
-        aboutSection.querySelector('#v104‑eula‑view').addEventListener('click', ()=>{
-            showEulaModal(true);
-        });
-
         let preferences = { ...defaults, ...loadPreferences() };
 
-        // 地区初始化
+        // 地区初始化：新用户默认uk，老用户读本地存储
         try {
             const savedRegion = localStorage.getItem(REGION_KEY);
             if (savedRegion && regionSelect && regionLanguage[savedRegion]) {
@@ -322,7 +257,7 @@
         const onKey = ev=>{ if(ev.key==='Escape' && isOpen) close(); };
         document.addEventListener('keydown', onKey);
 
-        // Renderer 包装逻辑（亮度、网格、边框、安全边距、帧率、导出格式）
+        // Renderer 包装：亮度、网格、灯珠边框、安全边距、录制帧率、导出格式
         const originalDraw = typeof Renderer !== 'undefined' ? Renderer.draw : null;
         if (originalDraw && !Renderer.__v105DrawWrapped) {
             Renderer.draw = function(...args) {
