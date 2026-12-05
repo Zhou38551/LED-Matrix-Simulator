@@ -4,9 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LED Matrix Simulator</title>
-  <link rel="stylesheet" href="assets/css/main.css?v=1.0.5d">
-  <link rel="stylesheet" href="assets/css/style.css?v=1.0.5d">
-  <link rel="stylesheet" href="assets/css/matrix-enhancements.css?v=1.0.5d">
+  <link rel="stylesheet" href="assets/css/main.css?v=1.0.5e">
+  <link rel="stylesheet" href="assets/css/style.css?v=1.0.5e">
+  <link rel="stylesheet" href="assets/css/matrix-enhancements.css?v=1.0.5e">
+  <script>
+    // 首次访问默认中国大陆（中文界面）；已有本地偏好的用户保持原地区
+    try { if (!localStorage.getItem("ledMatrixRegion")) localStorage.setItem("ledMatrixRegion", "china-mainland"); } catch (e) {}
+  </script>
 </head>
 <body>
 <div class="app-container">
@@ -29,7 +33,7 @@
     </div>
   </div>
 
-  <!-- 常驻控制面板，留在页面下方 -->
+  <!-- 常驻控制面板，留在页面下方（Panel Size 会在脚本中移入设置弹窗） -->
   <div class="control-panel">
     <section class="control-section" id="sectionPanel">
       <div class="section-title">📏 Panel Size</div>
@@ -122,9 +126,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script defer src="assets/js/main.js?v=1.0.5d"></script>
-<script defer src="assets/js/settings.js?v=1.0.5d"></script>
-<script defer src="assets/js/v105-features.js?v=1.0.5d"></script>
+<script defer src="assets/js/main.js?v=1.0.5e"></script>
+<script defer src="assets/js/render-fix.js?v=1.0.5e"></script>
+<script defer src="assets/js/settings.js?v=1.0.5e"></script>
+<script defer src="assets/js/v105-features.js?v=1.0.5e"></script>
+<script defer src="assets/js/v105e-ui.js?v=1.0.5e"></script>
 
 </body>
 </html>
