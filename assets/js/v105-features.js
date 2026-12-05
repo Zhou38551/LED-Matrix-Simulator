@@ -1,4 +1,4 @@
-// v105-features.js - EULA + Region init, non-blocking, fixed click & z-index
+// v105-features.js - fix: EULA missing + safer lock
 (() => {
   'use strict';
   const EULA_KEY = "ledMatrixEulaAccepted";
@@ -42,6 +42,7 @@
       if (!res.ok) throw new Error("EULA not found");
       return await res.text();
     } catch (err) {
+      console.warn("EULA.md fetch failed, use built-in text", err);
       return `
 LED Matrix Simulator
 Open Source License Notice
@@ -52,21 +53,28 @@ please follow the license terms in repository.
     }
   }
 
+  // 只锁功能控件，保留设置按钮，兼容多种 id 写法
   function lockApp() {
     document.querySelectorAll("button,input,select,textarea").forEach(el => {
-      el.disabled = true;
+      const isSettingBtn = el.id === "settingsBtn" || el.dataset.role === "settings";
+      if (!isSettingBtn) {
+        el.disabled = true;
+      }
     });
   }
 
   async function init() {
+    console.log("v105-features init start");
     let savedRegion = localStorage.getItem(REGION_KEY);
     if (!regionConfig[savedRegion]) savedRegion = DEFAULT_REGION;
 
     window.__ledRegion = savedRegion;
     window.__ledRegionConfig = regionConfig;
+    console.log("region set:", savedRegion);
 
     const accepted = localStorage.getItem(EULA_KEY) === "true";
     if (!accepted) {
+      console.log("EULA not accepted, show modal");
       const modal = createEulaModal();
       const contentEl = document.getElementById("eulaContent");
       const eulaText = await loadEulaText();
@@ -75,10 +83,14 @@ please follow the license terms in repository.
       document.getElementById("eulaAccept").addEventListener("click", () => {
         localStorage.setItem(EULA_KEY, "true");
         modal.remove();
+        console.log("EULA accepted");
       });
       document.getElementById("eulaReject").addEventListener("click", () => {
         lockApp();
+        console.log("EULA rejected, lock features");
       });
+    } else {
+      console.log("EULA already accepted");
     }
   }
 
