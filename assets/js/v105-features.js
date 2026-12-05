@@ -1,10 +1,10 @@
-// v105-features.js - EULA + Region init, non-blocking
+// v105-features.js - fix: do not disable settings button on reject
 (() => {
+  'use strict';
   const EULA_KEY = "ledMatrixEulaAccepted";
   const REGION_KEY = "ledMatrixRegion";
   const DEFAULT_REGION = "uk";
 
-  // 地区配置
   const regionConfig = {
     "china-mainland": { lang: "zh-CN", label: "China (Mainland)" },
     "china-hmt": { lang: "zh-TW", label: "China (HMT)" },
@@ -12,12 +12,12 @@
     "usa": { lang: "en", label: "USA" }
   };
 
-  // 创建EULA弹窗
   function createEulaModal() {
     const modal = document.createElement("div");
     modal.id = "eulaModal";
     modal.style.cssText = `
-      position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;
+      position:fixed;inset:0;background:rgba(0,0,0,0.75);
+      z-index:99999;
       display:flex;align-items:center;justify-content:center;
     `;
     modal.innerHTML = `
@@ -27,8 +27,8 @@
           Loading EULA...
         </div>
         <div style="display:flex;gap:12px;justify-content:flex-end;">
-          <button id="eulaReject" class="btn btn-outline">Reject</button>
-          <button id="eulaAccept" class="btn btn-primary">Accept</button>
+          <button id="eulaReject" style="padding:8px 16px;cursor:pointer;">Reject</button>
+          <button id="eulaAccept" style="padding:8px 16px;cursor:pointer;">Accept</button>
         </div>
       </div>
     `;
@@ -36,7 +36,6 @@
     return modal;
   }
 
-  // 加载EULA文本，容错
   async function loadEulaText() {
     try {
       const res = await fetch("EULA.md");
@@ -53,20 +52,19 @@ please follow the license terms in repository.
     }
   }
 
-  // 锁定全部功能（拒绝EULA时）
+  // 只锁定功能控件，保留设置按钮、EULA 弹窗可用
   function lockApp() {
     document.querySelectorAll("button,input,select,textarea").forEach(el => {
-      el.disabled = true;
+      if (el.id !== "settingsBtn") {
+        el.disabled = true;
+      }
     });
   }
 
-  // 初始化流程
   async function init() {
-    // 读取保存的地区，没有就默认uk
     let savedRegion = localStorage.getItem(REGION_KEY);
     if (!regionConfig[savedRegion]) savedRegion = DEFAULT_REGION;
 
-    // 应用地区语言标记（交给其他模块读取，不强行循环重绘）
     window.__ledRegion = savedRegion;
     window.__ledRegionConfig = regionConfig;
 
@@ -77,17 +75,16 @@ please follow the license terms in repository.
       const eulaText = await loadEulaText();
       contentEl.innerText = eulaText;
 
-      document.getElementById("eulaAccept").onclick = () => {
+      document.getElementById("eulaAccept").addEventListener("click", () => {
         localStorage.setItem(EULA_KEY, "true");
         modal.remove();
-      };
-      document.getElementById("eulaReject").onclick = () => {
+      });
+      document.getElementById("eulaReject").addEventListener("click", () => {
         lockApp();
-      };
+      });
     }
   }
 
-  // 等DOM全部加载完毕再跑，避免抢在主渲染前面
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else {
