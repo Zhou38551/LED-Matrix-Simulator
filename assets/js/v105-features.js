@@ -1,17 +1,23 @@
 // v105-features.js — v1.0.5-beta
-// 职责：EULA 许可协议弹窗 + 地区初始化。
+// 职责：EULA 许可协议弹窗 + 地区初始化 + About 维护者信息注入。
 // 设计要点：
 //  1. 单例，重复执行不会叠出第二个弹窗；
 //  2. 拒绝协议不用 disabled 锁控件（那会永久禁用按钮），改成遮罩层，随时可重新查看协议；
 //  3. 首次访问一定会弹出，Accept 之后记住；
-//  4. 不注入任何其他脚本，避免重复执行。
+//  4. 不注入任何其他脚本，避免重复执行；
+//  5. About 面板的维护者信息与“View agreement”按钮由本文件注入，无需改 settings.js。
 (() => {
   'use strict';
 
-  // 版本化 key：老缓存里的 true 不会把新版弹窗吞掉
-  const EULA_KEY = 'ledMatrixEulaAccepted_v105';
+  // 版本化 key：协议内容变更后提升版本号，老缓存里的 true 不会吞掉新版弹窗
+  const EULA_KEY = 'ledMatrixEulaAccepted_v105b';
   const REGION_KEY = 'ledMatrixRegion';
   const DEFAULT_REGION = 'uk';
+
+  const MAINTAINERS = [
+    { id: 'Zhou38551', url: 'https://github.com/Zhou38551' },
+    { id: 'KultaLoisto763', url: 'https://github.com/KultaLoisto763' }
+  ];
 
   const regionConfig = {
     'china-mainland': { lang: 'zh-CN', label: 'China (Mainland)' },
@@ -22,10 +28,12 @@
 
   const EULA_TEXT = [
     'Important: this is beta preview software, for personal study and hobby use only, not for commercial production.',
+    'Maintainers: Zhou38551, KultaLoisto763',
     '',
     '1. License Grant',
     'You may use this LED Matrix Simulator free of charge as long as you accept all terms below.',
-    'The source code is released under the MIT License. Beta builds are not recommended for any commercial or production deployment.',
+    'The source code is released under the MIT License, and the repository MIT license prevails over this popup agreement.',
+    'Beta builds are not recommended for any commercial or production deployment.',
     '',
     '2. User Obligations',
     '- Do not use this software to generate illegal, harmful, defamatory or offensive content.',
@@ -34,13 +42,18 @@
     '',
     '3. Disclaimer of Warranty',
     'This software is provided "as is", without warranty of any kind.',
+    'Simulation output may not perfectly match real LED hardware.',
     'The authors are not liable for any direct or indirect damage arising from your use of this software.',
     '',
     '4. Local Storage',
     'All settings and region preferences are stored locally in your browser. No data is uploaded to any server.',
     '',
+    '5. Acceptance',
     'By clicking Accept you confirm that you have read and accept the full agreement.',
-    'If you choose Reject, only the static page stays visible and most interactive features are locked.'
+    'If you choose Reject, only the static page stays visible and interactive features are locked.',
+    '',
+    '6. Re-reading this agreement',
+    'You can reopen it anytime via Settings -> About -> View agreement.'
   ].join('\n');
 
   const styleId = 'v105-eula-style';
@@ -103,7 +116,6 @@
   }
 
   function init() {
-    // 单例：已经存在就只做地区初始化，不再建第二个弹窗
     if (document.getElementById('eulaModal')) return;
 
     let savedRegion = localStorage.getItem(REGION_KEY);
@@ -139,13 +151,73 @@
       showModal();
     });
 
-    // 点遮罩空白处不做关闭，协议必须明确选择
     modal.addEventListener('click', event => { if (event.target === modal) event.preventDefault(); });
 
     let accepted = false;
     try { accepted = localStorage.getItem(EULA_KEY) === 'true'; } catch (_) {}
     if (accepted) { hideModal(); applyLock(false); }
     else { showModal(); applyLock(false); }
+
+    // ---------- About 面板：注入维护者列表 + View agreement 按钮 ----------
+    let aboutObserver = null;
+
+    const buildMaintainers = () => {
+      const p = document.createElement('p');
+      p.className = 'v105-maintainers';
+      const label = document.createElement('strong');
+      label.textContent = 'Maintainers: ';
+      p.appendChild(label);
+      MAINTAINERS.forEach((m, index) => {
+        if (index > 0) p.appendChild(document.createTextNode(', '));
+        const link = document.createElement('a');
+        link.href = m.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '@' + m.id;
+        p.appendChild(link);
+      });
+      return p;
+    };
+
+    const ensureAbout = () => {
+      const about = document.querySelector('.v104-about');
+      if (!about) return;
+
+      if (!about.querySelector('.v105-maintainers')) {
+        const node = buildMaintainers();
+        const projectLink = about.querySelector('a[href*="LED-Matrix-Simulator"]');
+        const projectPara = projectLink ? projectLink.closest('p') : null;
+        if (projectPara && projectPara.parentElement === about) about.insertBefore(node, projectPara);
+        else about.appendChild(node);
+      }
+
+      if (!about.querySelector('#v105-view-eula')) {
+        const button = document.createElement('button');
+        button.id = 'v105-view-eula';
+        button.type = 'button';
+        button.className = 'btn btn-outline';
+        button.style.marginTop = '10px';
+        button.textContent = 'View agreement';
+        button.addEventListener('click', () => { applyLock(false); showModal(); });
+        about.appendChild(button);
+      }
+
+      const done = about.querySelector('.v105-maintainers') && about.querySelector('#v105-view-eula');
+      if (done && aboutObserver) {
+        aboutObserver.disconnect();
+        aboutObserver = null;
+      }
+    };
+
+    ensureAbout();
+    if (!aboutObserver) {
+      aboutObserver = new MutationObserver(ensureAbout);
+      aboutObserver.observe(document.body, { childList: true, subtree: true });
+      // 兜底：设置面板迟迟没出现时不要一直观察
+      setTimeout(() => {
+        if (aboutObserver) { aboutObserver.disconnect(); aboutObserver = null; }
+      }, 8000);
+    }
   }
 
   if (document.readyState === 'loading') {
