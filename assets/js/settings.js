@@ -1,5 +1,4 @@
-```
-// settings.js — v1.0.5‑beta (trimmed, work with v105‑features.js)
+// settings.js — v1.0.5-beta (trimmed, work with v105-features.js)
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
@@ -15,20 +14,20 @@
     });
 
     const regionLanguage = {
-        'china‑mainland': 'zh‑CN',
-        'china‑hmt': 'zh‑TW',
+        'china-mainland': 'zh-CN',
+        'china-hmt': 'zh-TW',
         'uk': 'en',
         'usa': 'en'
     };
 
     const regionTemplates = {
-        "china‑mainland": [
+        "china-mainland": [
             "下一站：XX站",
             "本次列车开往XX方向",
             "请站稳扶好",
             "文明乘车 先下后上"
         ],
-        "china‑hmt": [
+        "china-hmt": [
             "下一站：XX站",
             "本班列车开往XX",
             "請小心月台空隙",
@@ -49,15 +48,15 @@
     };
 
     const styleText = `
-      .v104‑modal{display:none;position:fixed;inset:0;z‑index:1100;padding:16px;background:rgba(0,0,0,.76);align‑items:center;justify‑content:center}
-      .v104‑modal.open{display:flex}.v104‑box{width:min(620px,100%);max‑height:min(90vh,850px);overflow:auto;background:var(‑‑surface,#15152a);color:var(‑‑text,#e8e8f0);border:1px solid var(‑‑border,#2a2a44);box‑shadow:0 18px 60px #000b;padding:20px}
-      .v104‑heading{display:flex;align‑items:center;justify‑content:space‑between;gap:12px;border‑bottom:1px solid var(‑‑border,#2a2a44);padding‑bottom:12px;margin‑bottom:12px}.v104‑heading h2{font‑size:1.05rem}
-      .v104‑tabs{display:flex;gap:6px;flex‑wrap:wrap;margin:0 0 14px}.v104‑tab{border:1px solid var(‑‑border,#2a2a44);background:transparent;color:var(‑‑text,#e8e8f0);padding:8px 12px;cursor:pointer;font:inherit}.v104‑tab[aria‑selected="true"]{border‑color:#ff4a4a;background:#ff4a4a22;color:#ff8c3a}
-      .v104‑modal .control‑section{padding:12px 0;border‑bottom:1px solid rgba(255,255,255,.09)}.v104‑modal .control‑section[hidden]{display:none!important}
-      .v104‑modal .section‑title{font‑size:.75rem;color:#d0d0e0}.v104‑extra{display:flex;flex‑wrap:wrap;gap:12px;margin‑top:12px}.v104‑extra .control‑group{min‑width:150px}.v104‑extra input[type=checkbox]{accent‑color:#ff4a4a;width:16px;height:16px}.v104‑extra select,.v104‑extra input[type=range]{width:100%}
-      .v104‑region{max‑width:320px;margin‑top:12px}.v104‑about{line‑height:1.7;color:var(‑‑text‑secondary,#999)}.v104‑about a{color:#ff8c3a}.v104‑actions{display:flex;justify‑content:flex‑end;gap:8px;padding‑top:14px}
-      body.modal‑open{overflow:hidden}
-      @media(max‑width:520px){.v104‑box{padding:14px}.v104‑tabs{display:grid;grid‑template‑columns:repeat(2,minmax(0,1fr))}.v104‑tab{padding:8px 5px}}
+      .v104-modal{display:none;position:fixed;inset:0;z-index:1100;padding:16px;background:rgba(0,0,0,.76);align-items:center;justify-content:center}
+      .v104-modal.open{display:flex}.v104-box{width:min(620px,100%);max-height:min(90vh,850px);overflow:auto;background:var(--surface,#15152a);color:var(--text,#e8e8f0);border:1px solid var(--border,#2a2a44);box-shadow:0 18px 60px #000b;padding:20px}
+      .v104-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border,#2a2a44);padding-bottom:12px;margin-bottom:12px}.v104-heading h2{font-size:1.05rem}
+      .v104-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.v104-tab{border:1px solid var(--border,#2a2a44);background:transparent;color:var(--text,#e8e8f0);padding:8px 12px;cursor:pointer;font:inherit}.v104-tab[aria-selected="true"]{border-color:#ff4a4a;background:#ff4a4a22;color:#ff8c3a}
+      .v104-modal .control-section{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.09)}.v104-modal .control-section[hidden]{display:none!important}
+      .v104-modal .section-title{font-size:.75rem;color:#d0d0e0}.v104-extra{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.v104-extra .control-group{min-width:150px}.v104-extra input[type=checkbox]{accent-color:#ff4a4a;width:16px;height:16px}.v104-extra select,.v104-extra input[type=range]{width:100%}
+      .v104-region{max-width:320px;margin-top:12px}.v104-about{line-height:1.7;color:var(--text-secondary,#999)}.v104-about a{color:#ff8c3a}.v104-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:14px}
+      body.modal-open{overflow:hidden}
+      @media(max-width:520px){.v104-box{padding:14px}.v104-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v104-tab{padding:8px 5px}}
     `;
 
     const loadPreferences = () => {
@@ -66,7 +65,7 @@
     };
     const savePreferences = state => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        catch (error) { console.warn('[settings v1.0.5‑beta] Could not save preferences:', error); }
+        catch (error) { console.warn('[settings v1.0.5-beta] Could not save preferences:', error); }
     };
 
     let currentRegionValue = null;
@@ -77,14 +76,14 @@
         container.innerHTML = "";
         list.forEach(text => {
             const item = document.createElement("div");
-            item.className = "template‑item";
+            item.className = "template-item";
             item.innerText = text;
             item.onclick = () => {
                 const ti = document.getElementById('textInput');
                 if(!ti) return;
                 ti.value = text;
                 AppState.text = text;
-                AppState.scrollOffset = ‑AppState.GRID_COLS;
+                AppState.scrollOffset = -AppState.GRID_COLS;
                 if(typeof Renderer !== 'undefined') Renderer.refresh();
             };
             container.appendChild(item);
@@ -96,13 +95,13 @@
         document.documentElement.lang = language;
         document.title = language === 'en'
             ? 'LED Matrix Simulator'
-            : language === 'zh‑TW'
+            : language === 'zh-TW'
                 ? 'LED 點陣 · 開源模組化版'
                 : 'LED点阵 · 开源模块化版';
         const btnSet = document.getElementById('btnSettings');
         if(btnSet){
             btnSet.textContent = language === 'en' ? '⚙ Settings'
-                : language === 'zh‑TW' ? '⚙ 設定' : '⚙ 设置';
+                : language === 'zh-TW' ? '⚙ 設定' : '⚙ 设置';
         }
     };
 
@@ -120,33 +119,33 @@
         const oldModalParent = oldModal && oldModal.parentNode;
         const modal = document.createElement('div');
         modal.id = 'settingModal';
-        modal.className = 'v104‑modal setting‑modal';
+        modal.className = 'v104-modal setting-modal';
         modal.setAttribute('role', 'dialog');
-        modal.setAttribute('aria‑modal', 'true');
-        modal.setAttribute('aria‑-labelledby', 'settingTitle');
-        modal.setAttribute('aria‑hidden', 'true');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'settingTitle');
+        modal.setAttribute('aria-hidden', 'true');
         modal.innerHTML = `
-<div class="v104‑box setting‑box">
-    <div class="v104‑heading">
-        <h2 id="settingTitle">Settings · v1.0.5‑beta</h2>
-        <button class="modal‑close" id="btnCloseSettings" type="button" aria‑label="Close settings">×</button>
+<div class="v104-box setting-box">
+    <div class="v104-heading">
+        <h2 id="settingTitle">Settings · v1.0.5-beta</h2>
+        <button class="modal-close" id="btnCloseSettings" type="button" aria-label="Close settings">×</button>
     </div>
-    <nav class="v104‑tabs" role="tablist" aria‑label="Settings groups"></nav>
-    <div class="v104‑content"></div>
-    <div class="v104‑actions">
-        <button class="btn btn‑outline" id="btnCancelSettings" type="button">Close</button>
+    <nav class="v104-tabs" role="tablist" aria-label="Settings groups"></nav>
+    <div class="v104-content"></div>
+    <div class="v104-actions">
+        <button class="btn btn-outline" id="btnCancelSettings" type="button">Close</button>
     </div>
 </div>`;
         if (oldModalParent) oldModal.replaceWith(modal);
         else document.body.appendChild(modal);
 
         const style = document.createElement('style');
-        style.id = 'settings‑v105‑style';
+        style.id = 'settings-v105-style';
         style.textContent = styleText;
         document.head.appendChild(style);
 
-        const content = modal.querySelector('.v104‑content');
-        const tabs = modal.querySelector('.v104‑tabs');
+        const content = modal.querySelector('.v104-content');
+        const tabs = modal.querySelector('.v104-tabs');
         const closeButton = modal.querySelector('#btnCloseSettings');
 
         const groups = [
@@ -157,42 +156,42 @@
         for (const group of groups) {
             groupSections[group.id] = [];
             const tab = document.createElement('button');
-            tab.type = 'button'; tab.className = 'v104‑tab'; tab.role = 'tab';
-            tab.id = `v104‑tab‑${group.id}`; tab.dataset.group = group.id; tab.textContent = group.label;
-            tab.setAttribute('aria‑controls', `v104‑panel‑${group.id}`);
+            tab.type = 'button'; tab.className = 'v104-tab'; tab.role = 'tab';
+            tab.id = `v104-tab-${group.id}`; tab.dataset.group = group.id; tab.textContent = group.label;
+            tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
             tabs.appendChild(tab);
         }
 
         // basic 地区面板
         const basicSec = document.createElement('section');
-        basicSec.className = 'control‑section';
+        basicSec.className = 'control-section';
         basicSec.dataset.v104Group = 'basic';
         basicSec.innerHTML = `
-        <div class="section‑title">Region</div>
-        <div class="v104‑region">
-            <label for="v104‑region">Region</label>
-            <select id="v104‑region">
-                <option value="china‑mainland">China (Mainland)</option>
-                <option value="china‑hmt">China (Hong Kong, Macao, Taiwan)</option>
+        <div class="section-title">Region</div>
+        <div class="v104-region">
+            <label for="v104-region">Region</label>
+            <select id="v104-region">
+                <option value="china-mainland">China (Mainland)</option>
+                <option value="china-hmt">China (Hong Kong, Macao, Taiwan)</option>
                 <option value="uk">United Kingdom</option>
                 <option value="usa">United States</option>
             </select>
         </div>`;
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
-        regionSelect = basicSec.querySelector('#v104‑region');
+        regionSelect = basicSec.querySelector('#v104-region');
 
         // about面板（移除EULA按钮，由外部动态注入）
         const aboutSection = document.createElement('section');
-        aboutSection.className = 'control‑section v104‑about';
+        aboutSection.className = 'control-section v104-about';
         aboutSection.dataset.v104Group = 'about';
         aboutSection.innerHTML = `
-        <div class="section‑title">About this project</div>
-        <p>LED Matrix Simulator · v1.0.5‑beta</p>
-        <p>Open‑source LED dot‑matrix sign simulator.</p>
-        <p><a href="https://github.com/Zhou38551/LED‑Matrix‑Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
-        <div style="margin‑top:12px;display:flex;gap:8px;flex‑wrap:wrap;">
-            <button class="btn btn‑outline" id="v104‑reset" type="button">Reset all settings</button>
+        <div class="section-title">About this project</div>
+        <p>LED Matrix Simulator · v1.0.5-beta</p>
+        <p>Open-source LED dot-matrix sign simulator.</p>
+        <p><a href="https://github.com/Zhou38551/LED-Matrix-Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" id="v104-reset" type="button">Reset all settings</button>
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
@@ -229,28 +228,28 @@
         const activateGroup = id => {
             groups.forEach(group => {
                 const active = group.id === id;
-                const tab = tabs.querySelector(`[data‑group="${group.id}"]`);
-                tab.setAttribute('aria‑selected', String(active)); tab.tabIndex = active ? 0 : ‑1;
+                const tab = tabs.querySelector(`[data-group="${group.id}"]`);
+                tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
                 groupSections[group.id].forEach(sec => { sec.hidden = !active; });
             });
         };
         tabs.addEventListener('click', ev=>{
-            const tab = ev.target.closest('[data‑group]');
+            const tab = ev.target.closest('[data-group]');
             if(tab) activateGroup(tab.dataset.group);
         });
         tabs.addEventListener('keydown', ev=>{
             if(!['ArrowLeft','ArrowRight'].includes(ev.key)) return;
             ev.preventDefault();
-            const idx = groups.findIndex(g=>tabs.querySelector(`[data‑group="${g.id}"]`)===document.activeElement);
-            const nextIdx = (idx + (ev.key==='ArrowRight'?1:‑1)+groups.length) % groups.length;
-            const tab = tabs.querySelector(`[data‑group="${groups[nextIdx].id}"]`);
+            const idx = groups.findIndex(g=>tabs.querySelector(`[data-group="${g.id}"]`)===document.activeElement);
+            const nextIdx = (idx + (ev.key==='ArrowRight'?1:-1)+groups.length) % groups.length;
+            const tab = tabs.querySelector(`[data-group="${groups[nextIdx].id}"]`);
             tab.focus(); activateGroup(groups[nextIdx].id);
         });
         activateGroup('basic');
 
         let isOpen = false;
-        const open = () => { modal.classList.add('open'); modal.setAttribute('aria‑hidden','false'); document.body.classList.add('modal‑open'); isOpen=true; tabs.querySelector('[data‑group="basic"]').focus(); };
-        const close = () => { modal.classList.remove('open'); modal.setAttribute('aria‑hidden','true'); document.body.classList.remove('modal‑open'); isOpen=false; openButton.focus(); };
+        const open = () => { modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.classList.add('modal-open'); isOpen=true; tabs.querySelector('[data-group="basic"]').focus(); };
+        const close = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('modal-open'); isOpen=false; openButton.focus(); };
         openButton.addEventListener('click', open);
         closeButton.addEventListener('click', close);
         modal.querySelector('#btnCancelSettings').addEventListener('click', close);
@@ -267,7 +266,7 @@
                 ctx.fillRect = function(x,y,w,h){
                     const color = String(ctx.fillStyle).toLowerCase().replace(/\s/g,'');
                     if(!preferences.grid && (color === '#111111' || color === 'rgb(17,17,17)')) return;
-                    if(!preferences.beadBorder && w === AppState.SCALE‑1 && h === AppState.SCALE‑1){ w++; h++; }
+                    if(!preferences.beadBorder && w === AppState.SCALE-1 && h === AppState.SCALE-1){ w++; h++; }
                     if(color.startsWith('rgb(') && color!=='rgb(17,17,17)' && preferences.brightness!==100){
                         const ch = color.match(/[\d.]+/g);
                         if(ch && ch.length>=3){
@@ -286,7 +285,7 @@
         if(originalBuild && !Renderer.__v105MarginWrapped){
             Renderer.buildBitmap = function(...args){
                 const scale = AppState.fontSizeScale;
-                AppState.fontSizeScale = scale * (1‑Number(preferences.safeMargin)/100);
+                AppState.fontSizeScale = scale * (1-Number(preferences.safeMargin)/100);
                 try{ return originalBuild.apply(Renderer,args); }finally{ AppState.fontSizeScale = scale; }
             };
             Renderer.__v105MarginWrapped = true;
@@ -323,7 +322,7 @@
             currentRegionValue = 'uk';
             persistRegion();
 
-            const btns = document.querySelectorAll('.control‑section:first‑child .btn[data‑cols]');
+            const btns = document.querySelectorAll('.control-section:first-child .btn[data-cols]');
             const defBtn = Array.from(btns).find(b=>b.dataset.cols==='320'&&b.dataset.rows==='40');
             if(defBtn) defBtn.click();
 
@@ -337,7 +336,7 @@
             if(th){ th.value='0.5'; th.dispatchEvent(new Event('input',{bubbles:true})); }
             refresh();
         };
-        aboutSection.querySelector('#v104‑reset').addEventListener('click', reset);
+        aboutSection.querySelector('#v104-reset').addEventListener('click', reset);
 
         window[CONTROLLER_KEY] = {
             destroy(){
@@ -351,4 +350,3 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();
 })();
-```
