@@ -12,8 +12,8 @@
 ![demo_hzk16](screenshots/demo_hzk16.png)
 
 ## ✨ 功能特性 / Features
-- 双规格点阵屏：1280×160 标准大屏 / 384×16 HZK16窄屏
-- Two screen sizes: 1280×160 standard screen / 384×16 HZK16 narrow screen
+- 四规格点阵屏：1280×160 标准大屏 / 384×16 HZK16窄屏 / 128×16 杭州地铁（HZK16）/ 192×16 广州地铁（HZK16，含快车点阵、左右本侧开门贴图叠加）
+- Four screen sizes: 1280×160 standard / 384×16 HZK16 narrow / 128×16 Hangzhou Metro (HZK16) / 192×16 Guangzhou Metro (HZK16, with Express dot-marker and both-side door-open image overlay)
 - 自定义文字、滚动速度、文字颜色
 - Custom text, scroll speed and text color
 - 一键导出PNG图片、录制屏幕视频
