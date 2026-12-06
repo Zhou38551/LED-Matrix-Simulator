@@ -17,11 +17,9 @@ const AppState = {
     ledColor: '#ff3333',
     customFontFamily: null,
 
-    // v1.0.8 广州地铁：左侧快车标识 / 右侧本侧开门指示
+    // v1.0.8 广州地铁：左侧快车标识 / 左右本侧开门贴图
     expressMode: false,
     doorsOpen: false,
-    blinkOn: true,
-    blinkTimer: 0,
 
     // 运行时数据
     bitmap2D: null,
@@ -59,20 +57,42 @@ const Renderer = {
     },
 
     // ---- v1.0.8 广州地铁固定区布局 ----
-    EXPRESS_W: 20,
-    DOOR_W: 36,
+    EXPRESS_W: 32,
+    DOOR_IMG_W: 11,
+
+    // 「快车」固定 16×32 点阵字模（浏览器真实字体采样固化，避免运行时采样偏差）
+    EXPRESS_BITMAP: [
+        [0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
+        [0,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],
+        [0,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],
+        [0,0,1,1,1,1,0,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [0,0,1,1,1,1,1,0,0,0,1,1,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0],
+        [0,0,1,0,1,0,1,0,0,0,1,1,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0],
+        [0,0,1,0,1,0,0,0,0,0,1,1,0,0,1,0,0,0,0,1,1,0,0,0,1,1,0,0,0,0,0,0],
+        [1,1,1,0,1,0,0,0,0,0,1,1,0,0,1,0,0,0,0,1,0,0,0,0,1,1,0,0,0,0,0,0],
+        [0,0,0,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0],
+        [0,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],
+        [0,0,0,0,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],
+        [0,0,0,0,1,0,0,0,0,1,1,0,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [0,0,0,0,1,0,0,0,1,1,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],
+        [0,0,0,0,1,0,0,0,1,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],
+        [0,0,0,0,1,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0],
+        [0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0]
+    ],
 
     isGuangzhou: () => AppState.GRID_COLS === 192 && AppState.GRID_ROWS === 16,
 
     getLayout: () => {
         const isGZ = Renderer.isGuangzhou();
-        const leftW = isGZ && AppState.expressMode ? Renderer.EXPRESS_W : 0;
-        const rightW = isGZ && AppState.doorsOpen ? Renderer.DOOR_W : 0;
-        return { leftW, rightW, midCols: Math.max(1, AppState.GRID_COLS - leftW - rightW) };
+        const doorW = isGZ && AppState.doorsOpen ? Renderer.DOOR_IMG_W : 0;
+        const expressW = isGZ && AppState.expressMode ? Renderer.EXPRESS_W : 0;
+        const leftW = doorW + expressW;
+        const rightW = doorW;
+        return { doorW, expressW, leftW, rightW, midCols: Math.max(1, AppState.GRID_COLS - leftW - rightW) };
     },
 
-    // 离屏把一段文字采样成 0/1 点阵（裁剪到字形包围盒，纵向填满 rows，宽度按比例）
-    sampleText: (text, rows, maxCols, targetHeight) => {
+    // 离屏把一段文字采样成 0/1 点阵（裁剪到字形包围盒，纵向填满 rows；stretch 时横向铺满 maxCols）
+    sampleText: (text, rows, maxCols, targetHeight, stretch) => {
         const fontString = Renderer.getActiveFont();
         const off = document.createElement('canvas');
         off.width = Math.max(16, maxCols * 5);
@@ -81,7 +101,7 @@ const Renderer = {
         oc.fillStyle = '#000';
         oc.fillRect(0, 0, off.width, off.height);
         oc.fillStyle = '#fff';
-        oc.textBaseline = 'middle';
+        oc.textBaseline = 'top';
         oc.textAlign = 'left';
 
         let size = targetHeight || rows;
@@ -89,8 +109,10 @@ const Renderer = {
         let mw = oc.measureText(text).width;
         if (mw > off.width - 4) size = Math.max(6, size * (off.width - 4) / mw);
         oc.font = `${size}px ${fontString}`;
-        oc.fillText(text, 2, off.height / 2);
+        oc.fillText(text, 2, 12);
 
+        // 小字采样阈值略放宽，保留细笔画
+        const th = AppState.threshold * 0.85;
         const img = oc.getImageData(0, 0, off.width, off.height);
         const px = img.data;
         let minY = off.height, maxY = 0, minX = off.width, maxX = 0;
@@ -98,7 +120,7 @@ const Renderer = {
             for (let x = 0; x < off.width; x++) {
                 const idx = (y * off.width + x) * 4;
                 const b = (px[idx]*0.299 + px[idx+1]*0.587 + px[idx+2]*0.114) / 255;
-                if (b > AppState.threshold) {
+                if (b > th) {
                     if (y < minY) minY = y;
                     if (y > maxY) maxY = y;
                     if (x < minX) minX = x;
@@ -111,7 +133,7 @@ const Renderer = {
         const actualH = maxY - minY + 1;
         const actualW = maxX - minX + 1;
         const h = rows;
-        const w = Math.min(maxCols, Math.max(1, Math.round(actualW * rows / actualH)));
+        const w = stretch ? maxCols : Math.min(maxCols, Math.max(1, Math.round(actualW * rows / actualH)));
         const bitmap = Array.from({ length: h }, () => new Array(w).fill(0));
         for (let r = 0; r < h; r++) {
             const sy = minY + Math.floor(r * actualH / h);
@@ -120,20 +142,11 @@ const Renderer = {
                 if (sx >= off.width) continue;
                 const idx = (sy * off.width + sx) * 4;
                 const b = (px[idx]*0.299 + px[idx+1]*0.587 + px[idx+2]*0.114) / 255;
-                if (b > AppState.threshold) bitmap[r][c] = 1;
+                if (b > th) bitmap[r][c] = 1;
             }
         }
         return { bitmap, w, h };
     },
-
-    // 向下箭头点阵（5 宽 × 5 高）
-    arrowBitmap: [
-        [1, 1, 1, 1, 1],
-        [0, 1, 1, 1, 0],
-        [0, 0, 1, 0, 0],
-        [0, 0, 1, 0, 0],
-        [0, 0, 1, 0, 0]
-    ],
 
     drawFixedAreas: (litColor) => {
         if (!Renderer.isGuangzhou()) return;
@@ -141,60 +154,28 @@ const Renderer = {
         const layout = Renderer.getLayout();
         const S = AppState.SCALE;
 
-        // 左侧：快车标识（主题色，常亮）
-        if (AppState.expressMode && layout.leftW > 0) {
-            const g = Renderer.sampleText('快车', AppState.GRID_ROWS, layout.leftW, AppState.GRID_ROWS);
-            if (g.w) {
-                const offX = Math.floor((layout.leftW - g.w) / 2);
-                const offY = Math.floor((AppState.GRID_ROWS - g.h) / 2);
-                ctx.fillStyle = litColor;
-                for (let r = 0; r < g.h; r++) {
-                    for (let c = 0; c < g.w; c++) {
-                        if (g.bitmap[r][c]) ctx.fillRect((offX + c) * S, (offY + r) * S, S - 1, S - 1);
-                    }
+        // 左侧：开门贴图内侧的快车标识（主题色，固定点阵常亮）
+        if (AppState.expressMode && layout.expressW > 0) {
+            const bm = Renderer.EXPRESS_BITMAP;
+            const bw = bm[0].length, bh = bm.length;
+            const offX = layout.doorW + Math.floor((layout.expressW - bw) / 2);
+            const offY = Math.floor((AppState.GRID_ROWS - bh) / 2);
+            ctx.fillStyle = litColor;
+            for (let r = 0; r < bh; r++) {
+                for (let c = 0; c < bw; c++) {
+                    if (bm[r][c]) ctx.fillRect((offX + c) * S, (offY + r) * S, S - 1, S - 1);
                 }
             }
         }
+        // 左右本侧开门为叠加贴图，由 syncDoorOverlay 控制，不画进点阵像素
+    },
 
-        // 右侧：本侧开门（绿色，闪烁）
-        if (AppState.doorsOpen && layout.rightW > 0) {
-            if (!AppState.blinkOn) return;
-            const doorColor = 'rgb(51,255,51)';
-            const baseX = AppState.GRID_COLS - layout.rightW;
-            ctx.fillStyle = doorColor;
-
-            const arrow = Renderer.arrowBitmap;
-            const aw = arrow[0].length, ah = arrow.length;
-            const ax = baseX + Math.floor((layout.rightW - aw) / 2);
-            const ay = 0;
-            for (let r = 0; r < ah; r++) {
-                for (let c = 0; c < aw; c++) {
-                    if (arrow[r][c]) ctx.fillRect((ax + c) * S, (ay + r) * S, S - 1, S - 1);
-                }
-            }
-
-            const cn = Renderer.sampleText('本侧开门', 6, layout.rightW - 2, 6);
-            if (cn.w) {
-                const tx = baseX + Math.floor((layout.rightW - cn.w) / 2);
-                const ty = ah + 1;
-                for (let r = 0; r < cn.h; r++) {
-                    for (let c = 0; c < cn.w; c++) {
-                        if (cn.bitmap[r][c]) ctx.fillRect((tx + c) * S, (ty + r) * S, S - 1, S - 1);
-                    }
-                }
-            }
-
-            const en = Renderer.sampleText('DOORS', 4, layout.rightW - 2, 4);
-            if (en.w) {
-                const tx = baseX + Math.floor((layout.rightW - en.w) / 2);
-                const ty = ah + 1 + 6;
-                for (let r = 0; r < en.h; r++) {
-                    for (let c = 0; c < en.w; c++) {
-                        if (en.bitmap[r][c]) ctx.fillRect((tx + c) * S, (ty + r) * S, S - 1, S - 1);
-                    }
-                }
-            }
-        }
+    // 左右本侧开门贴图显隐（仅广州模式；闪烁由 CSS 动画完成）
+    syncDoorOverlay: () => {
+        const left = document.getElementById('doorMarkerLeft');
+        const right = document.getElementById('doorMarkerRight');
+        const show = Renderer.isGuangzhou() && AppState.doorsOpen;
+        [left, right].forEach(el => { if (el) el.style.display = show ? 'block' : 'none'; });
     },
 
     buildBitmap: () => {
@@ -442,13 +423,6 @@ const Renderer = {
                 const dt = Math.min((timestamp - AppState.lastTime) / 1000, 0.1);
                 AppState.lastTime = timestamp;
 
-                // 开门指示闪烁相位
-                AppState.blinkTimer += dt;
-                if (AppState.blinkTimer >= 0.6) {
-                    AppState.blinkTimer = 0;
-                    AppState.blinkOn = !AppState.blinkOn;
-                }
-
                 if (AppState.mode === 'scroll' && AppState.bitmap2D) {
                     AppState.scrollOffset += AppState.scrollSpeed * dt;
                     
@@ -473,7 +447,8 @@ const Renderer = {
 
             refresh: () => {
                 Renderer.buildBitmap();
-                const needAnim = AppState.mode !== 'static' || AppState.doorsOpen;
+                Renderer.syncDoorOverlay();
+                const needAnim = AppState.mode !== 'static';
                 if (!needAnim) {
                     if (AppState.animFrame) {
                         cancelAnimationFrame(AppState.animFrame);
@@ -657,6 +632,7 @@ const Renderer = {
                         document.getElementById('sizeScaleVal').textContent = 100;
                         
                         Renderer.refresh();
+                        Renderer.syncDoorOverlay();
                         UI.showToast(`已切换至 ${AppState.GRID_COLS * AppState.SCALE} × ${AppState.GRID_ROWS * AppState.SCALE}`);
                     });
                 });
