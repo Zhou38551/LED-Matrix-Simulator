@@ -1,4 +1,4 @@
-// settings.js — v1.0.6-beta (trimmed, work with v105-features.js)
+// settings.js — v1.0.6-beta | fixed panel size multi-select bug
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
@@ -65,6 +65,33 @@
         catch (error) { console.warn('[settings v1.0.6-beta] Could not save preferences:', error); }
     };
     let currentRegionValue = null;
+
+    // 面板尺寸单选互斥处理
+    function bindPanelSizeButtons() {
+        const panelBtns = document.querySelectorAll('.panel-size-btn');
+        panelBtns.forEach(btn => {
+            btn.onclick = () => {
+                panelBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const cols = Number(btn.dataset.cols);
+                const rows = Number(btn.dataset.rows);
+                if (AppState) {
+                    AppState.GRID_COLS = cols;
+                    AppState.GRID_ROWS = rows;
+                }
+                if (typeof Renderer !== 'undefined') Renderer.refresh();
+            };
+        });
+    }
+    function setActivePanelButton(cols, rows) {
+        const panelBtns = document.querySelectorAll('.panel-size-btn');
+        panelBtns.forEach(b => {
+            const bc = Number(b.dataset.cols);
+            const br = Number(b.dataset.rows);
+            b.classList.toggle('active', bc === cols && br === rows);
+        });
+    }
+
     function renderTemplateList(){
         const container = document.getElementById("templateList");
         if(!container || !currentRegionValue) return;
@@ -149,7 +176,7 @@
             tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
             tabs.appendChild(tab);
         }
-        // basic 地区面板
+        // basic 地区 + 面板尺寸
         const basicSec = document.createElement('section');
         basicSec.className = 'control-section';
         basicSec.dataset.v104Group = 'basic';
@@ -163,10 +190,17 @@
                 <option value="uk">United Kingdom</option>
                 <option value="usa">United States</option>
             </select>
+        </div>
+        <div class="section-title" style="margin-top:16px;">Panel Size</div>
+        <div class="control-row">
+            <button class="btn btn-outline panel-size-btn" data-cols="320" data-rows="40">1280 × 160 Standard</button>
+            <button class="btn btn-outline panel-size-btn" data-cols="96" data-rows="16">384 × 16 Ultra-wide (HZK16)</button>
+            <button class="btn btn-outline panel-size-btn" data-cols="128" data-rows="16">128 × 16 Hangzhou Metro (HZK16)</button>
         </div>`;
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
         regionSelect = basicSec.querySelector('#v104-region');
+
         // about面板
         const aboutSection = document.createElement('section');
         aboutSection.className = 'control-section v104-about';
@@ -181,6 +215,7 @@
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
+
         let preferences = { ...defaults, ...loadPreferences() };
         // 地区初始化
         try {
@@ -199,6 +234,13 @@
         }
         applyLanguage(currentRegionValue);
         renderTemplateList();
+
+        // 绑定面板按钮 + 初始化选中状态
+        bindPanelSizeButtons();
+        if (AppState) {
+            setActivePanelButton(AppState.GRID_COLS, AppState.GRID_ROWS);
+        }
+
         const persistRegion = () => {
             if (!regionSelect) return;
             currentRegionValue = regionSelect.value;
@@ -207,6 +249,7 @@
             renderTemplateList();
         };
         regionSelect.addEventListener('change', persistRegion);
+
         const activateGroup = id => {
             groups.forEach(group => {
                 const active = group.id === id;
@@ -237,6 +280,7 @@
         modal.addEventListener('click', ev=>{ if(ev.target===modal) close(); });
         const onKey = ev=>{ if(ev.key==='Escape' && isOpen) close(); };
         document.addEventListener('keydown', onKey);
+
         // Renderer 包装：亮度、网格、灯珠边框、安全边距、录制帧率、导出格式
         const originalDraw = typeof Renderer !== 'undefined' ? Renderer.draw : null;
         if (originalDraw && !Renderer.__v105DrawWrapped) {
@@ -296,7 +340,7 @@
             regionSelect.value = 'uk';
             currentRegionValue = 'uk';
             persistRegion();
-            const btns = document.querySelectorAll('.control-section:first-child .btn[data-cols]');
+            const btns = document.querySelectorAll('.panel-size-btn');
             const defBtn = Array.from(btns).find(b=>b.dataset.cols==='320'&&b.dataset.rows==='40');
             if(defBtn) defBtn.click();
             const dm = document.getElementById('displayMode');
