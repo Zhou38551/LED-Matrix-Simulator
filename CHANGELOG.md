@@ -1,5 +1,27 @@
 # 更新日志 | Changelog
 
+## v1.0.8-beta
+
+### 改动 | Changes
+
+- 新增广州地铁点阵预设：192 × 16（HZK16 渲染）
+  Add Guangzhou Metro preset: 192 × 16 (HZK16 rendering)
+
+- 面板设置新增“快车”开关：开启后左侧开门贴图内侧常亮显示“快车”点阵标识，不参与滚动；“快车”两字使用固化 16×32 点阵字模，运行时不再做离屏字体采样，避免笔画碎裂、两字挤窄
+  Add Express toggle: when on, a fixed “Express” dot-marker stays lit inside the left door zone, excluded from scrolling. The two glyphs use a baked 16×32 bitmap (no runtime offscreen font sampling) to prevent broken strokes and cramped characters
+
+- 面板设置新增“本侧开门”开关：开启后左右两侧最外侧固定区域叠加同一张开门标识贴图（绿色箭头 + 中英文“本侧开门 / DOORS OPEN”），CSS 闪烁，不画进点阵像素
+  Add “Doors on this side” toggle: when on, the same door-open marker image overlays the outermost left and right reserved zones (green arrow + bilingual “本侧开门 / DOORS OPEN”), blinking via CSS and not drawn into the dot-matrix pixels
+
+- 左右固定区（开门贴图区 + 快车区）与中间滚动文字完全隔离，点阵文字不穿固定区
+  Fixed zones (door-image zone and Express zone) are fully separated from the middle scrolling text; dot-matrix text does not pass through them
+
+- 左右两侧预留固定空白区域，滚动文字只在中间区域渲染
+  Fixed blank reserved zones on both sides; scrolling text renders only in the middle area
+
+- 中国大陆地区模板增加广州地铁示例文本
+  Add Guangzhou Metro sample text for China(Mainland) template
+
 ## v1.0.7-beta
 
 ### 改动 | Changes
@@ -9,7 +31,6 @@
 修复切换点阵面板尺寸后状态栏尺寸标识不同步 Fix size badge out of sync after switching panel preset
 新增导出图片文件名自动附加时间和面板规格 Add timestamp and panel size to exported image filename
 优化设置弹窗红点关闭按钮样式、弹窗内部排版对齐 Improve red dot close button style and layout alignment inside settings modal
-
 
 ## v1.0.6-beta
 
