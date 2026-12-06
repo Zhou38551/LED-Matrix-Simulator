@@ -191,7 +191,7 @@
             </label>
             <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer;">
                 <input type="checkbox" id="v108-doors">
-                <span>本侧开门 Doors on this side（右侧绿色闪烁箭头）</span>
+                <span>本侧开门 Doors on this side（左右贴图闪烁）</span>
             </label>
         </div>`;
         content.appendChild(basicSec);
@@ -252,6 +252,7 @@
             }
             if (expressCb) expressCb.checked = !!preferences.express;
             if (doorsCb) doorsCb.checked = !!preferences.doors;
+            if (typeof Renderer !== 'undefined' && Renderer.syncDoorOverlay) Renderer.syncDoorOverlay();
         };
         const onMetroChange = () => {
             preferences.express = expressCb ? expressCb.checked : false;
