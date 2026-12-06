@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LED Matrix Simulator</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=1.0.8">
-  <link rel="stylesheet" href="assets/css/matrix-enhancements.css?v=1.0.8">
+  <link rel="stylesheet" href="assets/css/style.css?v=1.0.8.2">
+  <link rel="stylesheet" href="assets/css/matrix-enhancements.css?v=1.0.8.2">
   <script>
     // 首次访问默认中国大陆（中文界面）；已有本地偏好的用户保持原地区
     try { if (!localStorage.getItem("ledMatrixRegion")) localStorage.setItem("ledMatrixRegion", "china-mainland"); } catch (e) {}
@@ -24,6 +24,10 @@
   <div class="led-display-wrapper">
     <div class="canvas-container">
       <canvas id="ledCanvas"></canvas>
+      <div class="door-overlay" id="doorOverlay" aria-hidden="true">
+        <img class="door-marker door-marker-left" id="doorMarkerLeft" src="assets/img/door-open.png" alt="本侧开门">
+        <img class="door-marker door-marker-right" id="doorMarkerRight" src="assets/img/door-open.png" alt="本侧开门">
+      </div>
     </div>
     <div class="info-bar">
       <span id="sizeBadge" class="size-badge"></span>
@@ -127,11 +131,11 @@
 
 <div class="toast" id="toast"></div>
 
-<script defer src="assets/js/main.js?v=1.0.8"></script>
-<script defer src="assets/js/render-fix.js?v=1.0.8"></script>
-<script defer src="assets/js/settings.js?v=1.0.8"></script>
-<script defer src="assets/js/v105-features.js?v=1.0.8"></script>
-<script defer src="assets/js/v105e-ui.js?v=1.0.8"></script>
+<script defer src="assets/js/main.js?v=1.0.8.2"></script>
+<script defer src="assets/js/render-fix.js?v=1.0.8.2"></script>
+<script defer src="assets/js/settings.js?v=1.0.8.2"></script>
+<script defer src="assets/js/v105-features.js?v=1.0.8.2"></script>
+<script defer src="assets/js/v105e-ui.js?v=1.0.8.2"></script>
 
 </body>
 </html>
