@@ -11,11 +11,17 @@ const AppState = {
     text: '你好 世界',
     mode: 'scroll',
     scrollSpeed: 40,
-    scrollOffset: -320, 
+    scrollOffset: -320,
     fontSizeScale: 1.0,
-    threshold: 0.50, 
+    threshold: 0.50,
     ledColor: '#ff3333',
     customFontFamily: null,
+
+    // v1.0.8 广州地铁：左侧快车标识 / 右侧本侧开门指示
+    expressMode: false,
+    doorsOpen: false,
+    blinkOn: true,
+    blinkTimer: 0,
 
     // 运行时数据
     bitmap2D: null,
@@ -50,6 +56,145 @@ const Renderer = {
             return `"${AppState.customFontFamily}", "Courier New", monospace`;
         }
         return '"Courier New", "Lucida Console", "Consolas", monospace';
+    },
+
+    // ---- v1.0.8 广州地铁固定区布局 ----
+    EXPRESS_W: 20,
+    DOOR_W: 36,
+
+    isGuangzhou: () => AppState.GRID_COLS === 192 && AppState.GRID_ROWS === 16,
+
+    getLayout: () => {
+        const isGZ = Renderer.isGuangzhou();
+        const leftW = isGZ && AppState.expressMode ? Renderer.EXPRESS_W : 0;
+        const rightW = isGZ && AppState.doorsOpen ? Renderer.DOOR_W : 0;
+        return { leftW, rightW, midCols: Math.max(1, AppState.GRID_COLS - leftW - rightW) };
+    },
+
+    // 离屏把一段文字采样成 0/1 点阵（裁剪到字形包围盒，纵向填满 rows，宽度按比例）
+    sampleText: (text, rows, maxCols, targetHeight) => {
+        const fontString = Renderer.getActiveFont();
+        const off = document.createElement('canvas');
+        off.width = Math.max(16, maxCols * 5);
+        off.height = 64;
+        const oc = off.getContext('2d', { willReadFrequently: true });
+        oc.fillStyle = '#000';
+        oc.fillRect(0, 0, off.width, off.height);
+        oc.fillStyle = '#fff';
+        oc.textBaseline = 'middle';
+        oc.textAlign = 'left';
+
+        let size = targetHeight || rows;
+        oc.font = `${size}px ${fontString}`;
+        let mw = oc.measureText(text).width;
+        if (mw > off.width - 4) size = Math.max(6, size * (off.width - 4) / mw);
+        oc.font = `${size}px ${fontString}`;
+        oc.fillText(text, 2, off.height / 2);
+
+        const img = oc.getImageData(0, 0, off.width, off.height);
+        const px = img.data;
+        let minY = off.height, maxY = 0, minX = off.width, maxX = 0;
+        for (let y = 0; y < off.height; y++) {
+            for (let x = 0; x < off.width; x++) {
+                const idx = (y * off.width + x) * 4;
+                const b = (px[idx]*0.299 + px[idx+1]*0.587 + px[idx+2]*0.114) / 255;
+                if (b > AppState.threshold) {
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                }
+            }
+        }
+        if (maxY < minY) return { bitmap: [], w: 0, h: 0 };
+
+        const actualH = maxY - minY + 1;
+        const actualW = maxX - minX + 1;
+        const h = rows;
+        const w = Math.min(maxCols, Math.max(1, Math.round(actualW * rows / actualH)));
+        const bitmap = Array.from({ length: h }, () => new Array(w).fill(0));
+        for (let r = 0; r < h; r++) {
+            const sy = minY + Math.floor(r * actualH / h);
+            for (let c = 0; c < w; c++) {
+                const sx = minX + Math.floor(c * actualW / w);
+                if (sx >= off.width) continue;
+                const idx = (sy * off.width + sx) * 4;
+                const b = (px[idx]*0.299 + px[idx+1]*0.587 + px[idx+2]*0.114) / 255;
+                if (b > AppState.threshold) bitmap[r][c] = 1;
+            }
+        }
+        return { bitmap, w, h };
+    },
+
+    // 向下箭头点阵（5 宽 × 5 高）
+    arrowBitmap: [
+        [1, 1, 1, 1, 1],
+        [0, 1, 1, 1, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 1, 0, 0]
+    ],
+
+    drawFixedAreas: (litColor) => {
+        if (!Renderer.isGuangzhou()) return;
+        const ctx = Renderer.ctx;
+        const layout = Renderer.getLayout();
+        const S = AppState.SCALE;
+
+        // 左侧：快车标识（主题色，常亮）
+        if (AppState.expressMode && layout.leftW > 0) {
+            const g = Renderer.sampleText('快车', AppState.GRID_ROWS, layout.leftW, AppState.GRID_ROWS);
+            if (g.w) {
+                const offX = Math.floor((layout.leftW - g.w) / 2);
+                const offY = Math.floor((AppState.GRID_ROWS - g.h) / 2);
+                ctx.fillStyle = litColor;
+                for (let r = 0; r < g.h; r++) {
+                    for (let c = 0; c < g.w; c++) {
+                        if (g.bitmap[r][c]) ctx.fillRect((offX + c) * S, (offY + r) * S, S - 1, S - 1);
+                    }
+                }
+            }
+        }
+
+        // 右侧：本侧开门（绿色，闪烁）
+        if (AppState.doorsOpen && layout.rightW > 0) {
+            if (!AppState.blinkOn) return;
+            const doorColor = 'rgb(51,255,51)';
+            const baseX = AppState.GRID_COLS - layout.rightW;
+            ctx.fillStyle = doorColor;
+
+            const arrow = Renderer.arrowBitmap;
+            const aw = arrow[0].length, ah = arrow.length;
+            const ax = baseX + Math.floor((layout.rightW - aw) / 2);
+            const ay = 0;
+            for (let r = 0; r < ah; r++) {
+                for (let c = 0; c < aw; c++) {
+                    if (arrow[r][c]) ctx.fillRect((ax + c) * S, (ay + r) * S, S - 1, S - 1);
+                }
+            }
+
+            const cn = Renderer.sampleText('本侧开门', 6, layout.rightW - 2, 6);
+            if (cn.w) {
+                const tx = baseX + Math.floor((layout.rightW - cn.w) / 2);
+                const ty = ah + 1;
+                for (let r = 0; r < cn.h; r++) {
+                    for (let c = 0; c < cn.w; c++) {
+                        if (cn.bitmap[r][c]) ctx.fillRect((tx + c) * S, (ty + r) * S, S - 1, S - 1);
+                    }
+                }
+            }
+
+            const en = Renderer.sampleText('DOORS', 4, layout.rightW - 2, 4);
+            if (en.w) {
+                const tx = baseX + Math.floor((layout.rightW - en.w) / 2);
+                const ty = ah + 1 + 6;
+                for (let r = 0; r < en.h; r++) {
+                    for (let c = 0; c < en.w; c++) {
+                        if (en.bitmap[r][c]) ctx.fillRect((tx + c) * S, (ty + r) * S, S - 1, S - 1);
+                    }
+                }
+            }
+        }
     },
 
     buildBitmap: () => {
@@ -263,14 +408,18 @@ const Renderer = {
                 }
 
                 ctx.fillStyle = litColor;
+                const layout = Renderer.getLayout();
                 const leftPad = AppState.textLeftGrid || 0;
                 const textW = Math.max(1, AppState.textWidthGrid - leftPad);
-                const centerOffset = Math.floor((AppState.GRID_COLS - textW) / 2) - leftPad;
-                
+                const centerOffset = Math.floor((layout.midCols - textW) / 2) - leftPad;
+
                 for (let r = 0; r < AppState.GRID_ROWS; r++) {
-                    for (let c = 0; c < AppState.GRID_COLS; c++) {
-                        const srcCol = c - (AppState.mode === 'static' ? centerOffset : -Math.round(AppState.scrollOffset));
-                        
+                    for (let c = layout.leftW; c < AppState.GRID_COLS - layout.rightW; c++) {
+                        const lc = c - layout.leftW;
+                        const srcCol = AppState.mode === 'static'
+                            ? lc - centerOffset
+                            : lc + Math.round(AppState.scrollOffset);
+
                         let isLit = false;
                         if (srcCol >= 0 && srcCol < AppState.textWidthGrid && AppState.bitmap2D[r] && AppState.bitmap2D[r][srcCol] !== undefined) {
                             isLit = AppState.bitmap2D[r][srcCol] === 1;
@@ -281,7 +430,9 @@ const Renderer = {
                         }
                     }
                 }
-                
+
+                Renderer.drawFixedAreas(litColor);
+
                 document.getElementById('totalCount').textContent = (AppState.GRID_COLS * AppState.GRID_ROWS).toLocaleString();
                 document.getElementById('sizeBadge').textContent = `${AppState.GRID_COLS * AppState.SCALE} × ${AppState.GRID_ROWS * AppState.SCALE}`;
             },
@@ -290,6 +441,13 @@ const Renderer = {
                 if (!timestamp) timestamp = performance.now();
                 const dt = Math.min((timestamp - AppState.lastTime) / 1000, 0.1);
                 AppState.lastTime = timestamp;
+
+                // 开门指示闪烁相位
+                AppState.blinkTimer += dt;
+                if (AppState.blinkTimer >= 0.6) {
+                    AppState.blinkTimer = 0;
+                    AppState.blinkOn = !AppState.blinkOn;
+                }
 
                 if (AppState.mode === 'scroll' && AppState.bitmap2D) {
                     AppState.scrollOffset += AppState.scrollSpeed * dt;
@@ -315,7 +473,8 @@ const Renderer = {
 
             refresh: () => {
                 Renderer.buildBitmap();
-                if (AppState.mode === 'static') {
+                const needAnim = AppState.mode !== 'static' || AppState.doorsOpen;
+                if (!needAnim) {
                     if (AppState.animFrame) {
                         cancelAnimationFrame(AppState.animFrame);
                         AppState.animFrame = null;
