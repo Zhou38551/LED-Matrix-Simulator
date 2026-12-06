@@ -1,8 +1,9 @@
-// settings.js — v1.0.6‑beta | Fix duplicate buttons / sync state / single‑select
+// settings.js — v1.0.6-beta (trimmed, work with v105-features.js)
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
     const CONTROLLER_KEY = '__ledMatrixSettingsV104Controller';
+
     const defaults = Object.freeze({
         brightness: 100,
         grid: true,
@@ -11,12 +12,14 @@
         exportFormat: 'png',
         frameRate: 30
     });
+
     const regionLanguage = {
         'china-mainland': 'zh-CN',
         'china-hmt': 'zh-TW',
         'uk': 'en',
         'usa': 'en'
     };
+
     const regionTemplates = {
         "china-mainland": [
             "下一站：XX站",
@@ -45,11 +48,7 @@
             "Please yield your seat"
         ]
     };
-    const panelPresets = [
-        { cols: 320, rows: 40, label: "1280 × 160 Standard" },
-        { cols: 96, rows: 16, label: "384 × 16 Ultra‑wide (HZK16)" },
-        { cols: 128, rows: 16, label: "128 × 16 Hangzhou Metro (HZK16)" }
-    ];
+
     const styleText = `
       .v104-modal{display:none;position:fixed;inset:0;z-index:1100;padding:16px;background:rgba(0,0,0,.76);align-items:center;justify-content:center}
       .v104-modal.open{display:flex}.v104-box{width:min(620px,100%);max-height:min(90vh,850px);overflow:auto;background:var(--surface,#15152a);color:var(--text,#e8e8f0);border:1px solid var(--border,#2a2a44);box-shadow:0 18px 60px #000b;padding:20px}
@@ -58,56 +57,20 @@
       .v104-modal .control-section{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.09)}.v104-modal .control-section[hidden]{display:none!important}
       .v104-modal .section-title{font-size:.75rem;color:#d0d0e0}.v104-extra{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.v104-extra .control-group{min-width:150px}.v104-extra input[type=checkbox]{accent-color:#ff4a4a;width:16px;height:16px}.v104-extra select,.v104-extra input[type=range]{width:100%}
       .v104-region{max-width:320px;margin-top:12px}.v104-about{line-height:1.7;color:var(--text-secondary,#999)}.v104-about a{color:#ff8c3a}.v104-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:14px}
-      .panel-size-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
-      .panel-size-btn.active{background:#ff4a4a22;border-color:#ff4a4a;color:#ff8c3a}
       body.modal-open{overflow:hidden}
       @media(max-width:520px){.v104-box{padding:14px}.v104-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v104-tab{padding:8px 5px}}
     `;
+
     const loadPreferences = () => {
         try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; }
         catch (_) { return { ...defaults }; }
     };
     const savePreferences = state => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        catch (error) { console.warn('[settings v1.0.6‑beta] Could not save preferences:', error); }
+        catch (error) { console.warn('[settings v1.0.6-beta] Could not save preferences:', error); }
     };
+
     let currentRegionValue = null;
-    let panelRowContainer = null;
-
-    function renderPanelButtons() {
-        if (!panelRowContainer) return;
-        panelRowContainer.innerHTML = "";
-        panelPresets.forEach(preset => {
-            const btn = document.createElement("button");
-            btn.className = "btn btn-outline panel-size-btn";
-            btn.dataset.cols = preset.cols;
-            btn.dataset.rows = preset.rows;
-            btn.textContent = preset.label;
-            btn.onclick = () => {
-                const c = Number(btn.dataset.cols);
-                const r = Number(btn.dataset.rows);
-                if (AppState) {
-                    AppState.GRID_COLS = c;
-                    AppState.GRID_ROWS = r;
-                }
-                if (typeof Renderer !== 'undefined') Renderer.refresh();
-                syncPanelButtonState();
-            };
-            panelRowContainer.appendChild(btn);
-        });
-        syncPanelButtonState();
-    }
-    function syncPanelButtonState() {
-        if (!AppState || !panelRowContainer) return;
-        const cols = AppState.GRID_COLS;
-        const rows = AppState.GRID_ROWS;
-        panelRowContainer.querySelectorAll(".panel-size-btn").forEach(b => {
-            const bc = Number(b.dataset.cols);
-            const br = Number(b.dataset.rows);
-            b.classList.toggle("active", bc === cols && br === rows);
-        });
-    }
-
     function renderTemplateList(){
         const container = document.getElementById("templateList");
         if(!container || !currentRegionValue) return;
@@ -128,6 +91,7 @@
             container.appendChild(item);
         });
     }
+
     const applyLanguage = region => {
         const language = regionLanguage[region] || 'en';
         document.documentElement.lang = language;
@@ -142,13 +106,17 @@
                 : language === 'zh-TW' ? '⚙ 設定' : '⚙ 设置';
         }
     };
+
     const init = () => {
         if (window[CONTROLLER_KEY]) window[CONTROLLER_KEY].destroy();
+
         const openButtonOriginal = document.getElementById('btnSettings') || document.getElementById('btnOpenSettings');
         const oldModal = document.getElementById('settingModal');
         if (!openButtonOriginal) return;
+
         const openButton = openButtonOriginal.cloneNode(true);
         openButtonOriginal.replaceWith(openButton);
+
         let regionSelect = null;
         const oldModalParent = oldModal && oldModal.parentNode;
         const modal = document.createElement('div');
@@ -161,24 +129,27 @@
         modal.innerHTML = `
 <div class="v104-box setting-box">
     <div class="v104-heading">
-        <h2 id="settingTitle">Settings · v1.0.6‑beta</h2>
+        <h2 id="settingTitle">Settings · v1.0.6-beta</h2>
         <button class="modal-close" id="btnCloseSettings" type="button" aria-label="Close settings">×</button>
     </div>
     <nav class="v104-tabs" role="tablist" aria-label="Settings groups"></nav>
     <div class="v104-content"></div>
-    <div class="v104‑actions">
-        <button class="btn btn‑outline" id="btnCancelSettings" type="button">Close</button>
+    <div class="v104-actions">
+        <button class="btn btn-outline" id="btnCancelSettings" type="button">Close</button>
     </div>
 </div>`;
         if (oldModalParent) oldModal.replaceWith(modal);
         else document.body.appendChild(modal);
+
         const style = document.createElement('style');
-        style.id = 'settings‑v105‑style';
+        style.id = 'settings-v105-style';
         style.textContent = styleText;
         document.head.appendChild(style);
-        const content = modal.querySelector('.v104‑content');
-        const tabs = modal.querySelector('.v104‑tabs');
+
+        const content = modal.querySelector('.v104-content');
+        const tabs = modal.querySelector('.v104-tabs');
         const closeButton = modal.querySelector('#btnCloseSettings');
+
         const groups = [
             { id: 'basic', label: 'Basic settings' },
             { id: 'about', label: 'About' }
@@ -187,48 +158,49 @@
         for (const group of groups) {
             groupSections[group.id] = [];
             const tab = document.createElement('button');
-            tab.type = 'button'; tab.className = 'v104‑tab'; tab.role = 'tab';
-            tab.id = `v104‑tab‑${group.id}`; tab.dataset.group = group.id; tab.textContent = group.label;
-            tab.setAttribute('aria‑controls', `v104‑panel‑${group.id}`);
+            tab.type = 'button'; tab.className = 'v104-tab'; tab.role = 'tab';
+            tab.id = `v104-tab-${group.id}`; tab.dataset.group = group.id; tab.textContent = group.label;
+            tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
             tabs.appendChild(tab);
         }
+
+        // basic 地区面板
         const basicSec = document.createElement('section');
-        basicSec.className = 'control‑section';
+        basicSec.className = 'control-section';
         basicSec.dataset.v104Group = 'basic';
         basicSec.innerHTML = `
-        <div class="section‑title">Region</div>
-        <div class="v104‑region">
-            <label for="v104‑region">Region</label>
-            <select id="v104‑region">
-                <option value="china‑mainland">China (Mainland)</option>
-                <option value="china‑hmt">China (Hong Kong, Macao, Taiwan)</option>
+        <div class="section-title">Region</div>
+        <div class="v104-region">
+            <label for="v104-region">Region</label>
+            <select id="v104-region">
+                <option value="china-mainland">China (Mainland)</option>
+                <option value="china-hmt">China (Hong Kong, Macao, Taiwan)</option>
                 <option value="uk">United Kingdom</option>
                 <option value="usa">United States</option>
             </select>
-        </div>
-        <div class="section‑title" style="margin‑top:16px;">Panel Size</div>
-        <div class="panel‑size‑row"></div>`;
+        </div>`;
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
-        regionSelect = basicSec.querySelector('#v104‑region');
-        panelRowContainer = basicSec.querySelector(".panel‑size‑row");
-        renderPanelButtons();
+        regionSelect = basicSec.querySelector('#v104-region');
 
+        // about面板（移除EULA按钮，由外部动态注入）
         const aboutSection = document.createElement('section');
-        aboutSection.className = 'control‑section v104‑about';
+        aboutSection.className = 'control-section v104-about';
         aboutSection.dataset.v104Group = 'about';
         aboutSection.innerHTML = `
-        <div class="section‑title">About this project</div>
-        <p>LED Matrix Simulator · v1.0.6‑beta</p>
-        <p>Open‑source LED dot‑matrix sign simulator.</p>
-        <p><a href="https://github.com/Zhou38551/LED‑Matrix‑Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
-        <div style="margin‑top:12px;display:flex;gap:8px;flex‑wrap:wrap;">
-            <button class="btn btn‑outline" id="v104‑reset" type="button">Reset all settings</button>
+        <div class="section-title">About this project</div>
+        <p>LED Matrix Simulator · v1.0.6-beta</p>
+        <p>Open-source LED dot-matrix sign simulator.</p>
+        <p><a href="https://github.com/Zhou38551/LED-Matrix-Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" id="v104-reset" type="button">Reset all settings</button>
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
 
         let preferences = { ...defaults, ...loadPreferences() };
+
+        // 地区初始化：新用户默认uk，老用户读本地存储
         try {
             const savedRegion = localStorage.getItem(REGION_KEY);
             if (savedRegion && regionSelect && regionLanguage[savedRegion]) {
@@ -258,41 +230,28 @@
         const activateGroup = id => {
             groups.forEach(group => {
                 const active = group.id === id;
-                const tab = tabs.querySelector(`[data‑group="${group.id}"]`);
-                tab.setAttribute('aria‑selected', String(active)); tab.tabIndex = active ? 0 : ‑1;
+                const tab = tabs.querySelector(`[data-group="${group.id}"]`);
+                tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
                 groupSections[group.id].forEach(sec => { sec.hidden = !active; });
             });
         };
         tabs.addEventListener('click', ev=>{
-            const tab = ev.target.closest('[data‑group]');
+            const tab = ev.target.closest('[data-group]');
             if(tab) activateGroup(tab.dataset.group);
         });
         tabs.addEventListener('keydown', ev=>{
             if(!['ArrowLeft','ArrowRight'].includes(ev.key)) return;
             ev.preventDefault();
-            const idx = groups.findIndex(g=>tabs.querySelector(`[data‑group="${g.id}"]`)===document.activeElement);
-            const nextIdx = (idx + (ev.key==='ArrowRight'?1:‑1)+groups.length) % groups.length;
-            const tab = tabs.querySelector(`[data‑group="${groups[nextIdx].id}"]`);
+            const idx = groups.findIndex(g=>tabs.querySelector(`[data-group="${g.id}"]`)===document.activeElement);
+            const nextIdx = (idx + (ev.key==='ArrowRight'?1:-1)+groups.length) % groups.length;
+            const tab = tabs.querySelector(`[data-group="${groups[nextIdx].id}"]`);
             tab.focus(); activateGroup(groups[nextIdx].id);
         });
         activateGroup('basic');
+
         let isOpen = false;
-        const open = () => {
-            modal.classList.add('open');
-            modal.setAttribute('aria‑hidden','false');
-            document.body.classList.add('modal‑open');
-            isOpen=true;
-            renderPanelButtons();
-            syncPanelButtonState();
-            tabs.querySelector('[data‑group="basic"]').focus();
-        };
-        const close = () => {
-            modal.classList.remove('open');
-            modal.setAttribute('aria‑hidden','true');
-            document.body.classList.remove('modal‑open');
-            isOpen=false;
-            openButton.focus();
-        };
+        const open = () => { modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.classList.add('modal-open'); isOpen=true; tabs.querySelector('[data-group="basic"]').focus(); };
+        const close = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('modal-open'); isOpen=false; openButton.focus(); };
         openButton.addEventListener('click', open);
         closeButton.addEventListener('click', close);
         modal.querySelector('#btnCancelSettings').addEventListener('click', close);
@@ -300,6 +259,7 @@
         const onKey = ev=>{ if(ev.key==='Escape' && isOpen) close(); };
         document.addEventListener('keydown', onKey);
 
+        // Renderer 包装：亮度、网格、灯珠边框、安全边距、录制帧率、导出格式
         const originalDraw = typeof Renderer !== 'undefined' ? Renderer.draw : null;
         if (originalDraw && !Renderer.__v105DrawWrapped) {
             Renderer.draw = function(...args) {
@@ -308,7 +268,7 @@
                 ctx.fillRect = function(x,y,w,h){
                     const color = String(ctx.fillStyle).toLowerCase().replace(/\s/g,'');
                     if(!preferences.grid && (color === '#111111' || color === 'rgb(17,17,17)')) return;
-                    if(!preferences.beadBorder && w === AppState.SCALE‑1 && h === AppState.SCALE‑1){ w++; h++; }
+                    if(!preferences.beadBorder && w === AppState.SCALE-1 && h === AppState.SCALE-1){ w++; h++; }
                     if(color.startsWith('rgb(') && color!=='rgb(17,17,17)' && preferences.brightness!==100){
                         const ch = color.match(/[\d.]+/g);
                         if(ch && ch.length>=3){
@@ -322,20 +282,23 @@
             };
             Renderer.__v105DrawWrapped = true;
         }
+
         const originalBuild = typeof Renderer !== 'undefined' ? Renderer.buildBitmap : null;
         if(originalBuild && !Renderer.__v105MarginWrapped){
             Renderer.buildBitmap = function(...args){
                 const scale = AppState.fontSizeScale;
-                AppState.fontSizeScale = scale * (1‑Number(preferences.safeMargin)/100);
+                AppState.fontSizeScale = scale * (1-Number(preferences.safeMargin)/100);
                 try{ return originalBuild.apply(Renderer,args); }finally{ AppState.fontSizeScale = scale; }
             };
             Renderer.__v105MarginWrapped = true;
         }
+
         if(typeof Renderer !== 'undefined' && Renderer.canvas && !Renderer.canvas.__v105CaptureWrapped){
             const origCS = Renderer.canvas.captureStream.bind(Renderer.canvas);
             Renderer.canvas.captureStream = ()=> origCS(Number(preferences.frameRate)||30);
             Renderer.canvas.__v105CaptureWrapped = true;
         }
+
         if(typeof Exporter !== 'undefined' && !Exporter.__v105ImageWrapped){
             Exporter.saveImage = ()=>{
                 const fmt = preferences.exportFormat;
@@ -348,7 +311,10 @@
             };
             Exporter.__v105ImageWrapped = true;
         }
+
         const refresh = ()=>{ if(typeof Renderer!=='undefined') Renderer.refresh(); };
+
+        // 重置全部设置
         const reset = () => {
             if(!window.confirm('Reset all settings to their defaults?')) return;
             if(!window.confirm('This resets region and display preferences. Continue?')) return;
@@ -357,13 +323,11 @@
             regionSelect.value = 'uk';
             currentRegionValue = 'uk';
             persistRegion();
-            const target = panelPresets[0];
-            if (AppState) {
-                AppState.GRID_COLS = target.cols;
-                AppState.GRID_ROWS = target.rows;
-            }
-            renderPanelButtons();
-            syncPanelButtonState();
+
+            const btns = document.querySelectorAll('#sectionPanel .btn[data-cols]');
+            const defBtn = Array.from(btns).find(b=>b.dataset.cols==='320'&&b.dataset.rows==='40');
+            if(defBtn) defBtn.click();
+
             const dm = document.getElementById('displayMode');
             if(dm){ dm.value='scroll'; dm.dispatchEvent(new Event('change',{bubbles:true})); }
             const sp = document.getElementById('scrollSpeed');
@@ -374,7 +338,8 @@
             if(th){ th.value='0.5'; th.dispatchEvent(new Event('input',{bubbles:true})); }
             refresh();
         };
-        aboutSection.querySelector('#v104‑reset').addEventListener('click', reset);
+        aboutSection.querySelector('#v104-reset').addEventListener('click', reset);
+
         window[CONTROLLER_KEY] = {
             destroy(){
                 openButton.removeEventListener('click', open);
@@ -383,6 +348,7 @@
             }
         };
     };
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();
 })();
