@@ -1,5 +1,16 @@
 # 更新日志 | Changelog
 
+## v1.0.7-beta
+
+### 改动 | Changes
+修复设置弹窗无法打开、点击失效问题 Fix settings modal cannot be opened / click failure
+修复部分字符渲染残缺、显示异常 Fix broken character rendering
+修复切换地区后文字模板、界面语言不实时刷新 Fix text template and UI language not updating after region switching
+修复切换点阵面板尺寸后状态栏尺寸标识不同步 Fix size badge out of sync after switching panel preset
+新增导出图片文件名自动附加时间和面板规格 Add timestamp and panel size to exported image filename
+优化设置弹窗红点关闭按钮样式、弹窗内部排版对齐 Improve red dot close button style and layout alignment inside settings modal
+
+
 ## v1.0.6-beta
 
 ### 改动 | Changes
