@@ -4,9 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LED Matrix Simulator</title>
-  <link rel="stylesheet" href="assets/css/main.css?v=1.0.6">
-  <link rel="stylesheet" href="assets/css/style.css?v=1.0.6">
-  <link rel="stylesheet" href="assets/css/matrix-enhancements.css?v=1.0.6">
+  <link rel="stylesheet" href="assets/css/style.css?v=1.0.6b">
+  <link rel="stylesheet" href="assets/css/matrix-enhancements.css?v=1.0.6b">
   <script>
     // 首次访问默认中国大陆（中文界面）；已有本地偏好的用户保持原地区
     try { if (!localStorage.getItem("ledMatrixRegion")) localStorage.setItem("ledMatrixRegion", "china-mainland"); } catch (e) {}
@@ -21,6 +20,7 @@
     <h1>LED Matrix Simulator</h1>
     <div class="subtitle">Open-source LED dot-matrix sign simulator</div>
   </header>
+
   <div class="led-display-wrapper">
     <div class="canvas-container">
       <canvas id="ledCanvas"></canvas>
@@ -31,8 +31,18 @@
       <span id="scrollStatus">◀ Scrolling</span>
     </div>
   </div>
-  <!-- 常驻控制面板，已移除页面Panel Size区块，面板尺寸移入设置弹窗 -->
+
+  <!-- 常驻控制面板，留在页面下方（Panel Size 会在脚本中移入设置弹窗） -->
   <div class="control-panel">
+    <section class="control-section" id="sectionPanel">
+      <div class="section-title">📏 Panel Size</div>
+      <div class="control-row">
+        <button class="btn btn-outline" data-cols="320" data-rows="40" data-scale="4">1280 × 160 Standard</button>
+        <button class="btn btn-outline" data-cols="96" data-rows="16" data-scale="4">384 × 16 Ultra-wide (HZK16)</button>
+        <button class="btn btn-outline" data-cols="128" data-rows="16" data-scale="4">128 × 16 Hangzhou Metro (HZK16)</button>
+      </div>
+    </section>
+
     <section class="control-section" id="sectionFont">
       <div class="section-title">🔤 Font & Text</div>
       <div class="control-row">
@@ -77,6 +87,7 @@
         </div>
       </div>
     </section>
+
     <section class="control-section" id="sectionColor">
       <div class="section-title">🎨 LED Color</div>
       <div class="control-row">
@@ -97,6 +108,7 @@
         </div>
       </div>
     </section>
+
     <section class="control-section" id="sectionExport">
       <div class="section-title">🎬 Controls & Export</div>
       <div class="control-row">
@@ -106,15 +118,19 @@
       </div>
     </section>
   </div>
+
   <footer class="app-footer" id="appVersion">
     LED Matrix Simulator · v1.0.6-beta · Open Source · Maintained by Zhou38551 & KultaLoisto763
   </footer>
 </div>
+
 <div class="toast" id="toast"></div>
-<script defer src="assets/js/main.js?v=1.0.6"></script>
-<script defer src="assets/js/render-fix.js?v=1.0.6"></script>
-<script defer src="assets/js/settings.js?v=1.0.6"></script>
-<script defer src="assets/js/v105-features.js?v=1.0.6"></script>
-<script defer src="assets/js/v105e-ui.js?v=1.0.6"></script>
+
+<script defer src="assets/js/main.js?v=1.0.6b"></script>
+<script defer src="assets/js/render-fix.js?v=1.0.6b"></script>
+<script defer src="assets/js/settings.js?v=1.0.6b"></script>
+<script defer src="assets/js/v105-features.js?v=1.0.6b"></script>
+<script defer src="assets/js/v105e-ui.js?v=1.0.6b"></script>
+
 </body>
 </html>
