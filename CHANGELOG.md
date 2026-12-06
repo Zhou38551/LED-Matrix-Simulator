@@ -1,5 +1,14 @@
 # 更新日志 | Changelog
 
+## v1.0.6-beta
+
+### 改动 | Changes
+新增屏幕预设：128 × 16 杭州地铁，复用 HZK16 字模渲染逻辑
+Add screen preset: 128 × 16 Hangzhou Metro, reuse HZK16 glyph rendering logic
+
+中国大陆地区模板增加杭州地铁示例文本
+Add Hangzhou Metro sample text for China(Mainland) template
+
 ## v1.0.5-beta
 
 ### 改动 | Changes
