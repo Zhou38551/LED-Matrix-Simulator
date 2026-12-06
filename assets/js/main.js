@@ -481,10 +481,10 @@ const Renderer = {
                     reader.readAsArrayBuffer(file);
                 });
 
-                document.querySelectorAll('.control-section:first-child .btn').forEach(btn => {
+                document.querySelectorAll('#sectionPanel .btn[data-cols]').forEach(btn => {
                     btn.addEventListener('click', function() {
                         if (AppState.isRecording) Exporter.stopRecording();
-                        document.querySelectorAll('.control-section:first-child .btn').forEach(b => b.classList.remove('active'));
+                        document.querySelectorAll('#sectionPanel .btn[data-cols]').forEach(b => b.classList.remove('active'));
                         this.classList.add('active');
                         
                         AppState.GRID_COLS = parseInt(this.dataset.cols);
