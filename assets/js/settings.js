@@ -1,4 +1,4 @@
-// settings.js — v1.0.6-beta | fixed duplicate buttons + state sync + single select
+// settings.js — v1.0.6‑beta | Fix duplicate buttons / sync state / single‑select
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
@@ -47,7 +47,7 @@
     };
     const panelPresets = [
         { cols: 320, rows: 40, label: "1280 × 160 Standard" },
-        { cols: 96, rows: 16, label: "384 × 16 Ultra-wide (HZK16)" },
+        { cols: 96, rows: 16, label: "384 × 16 Ultra‑wide (HZK16)" },
         { cols: 128, rows: 16, label: "128 × 16 Hangzhou Metro (HZK16)" }
     ];
     const styleText = `
@@ -69,7 +69,7 @@
     };
     const savePreferences = state => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        catch (error) { console.warn('[settings v1.0.6-beta] Could not save preferences:', error); }
+        catch (error) { console.warn('[settings v1.0.6‑beta] Could not save preferences:', error); }
     };
     let currentRegionValue = null;
     let panelRowContainer = null;
@@ -161,23 +161,23 @@
         modal.innerHTML = `
 <div class="v104-box setting-box">
     <div class="v104-heading">
-        <h2 id="settingTitle">Settings · v1.0.6-beta</h2>
+        <h2 id="settingTitle">Settings · v1.0.6‑beta</h2>
         <button class="modal-close" id="btnCloseSettings" type="button" aria-label="Close settings">×</button>
     </div>
     <nav class="v104-tabs" role="tablist" aria-label="Settings groups"></nav>
     <div class="v104-content"></div>
-    <div class="v104-actions">
-        <button class="btn btn-outline" id="btnCancelSettings" type="button">Close</button>
+    <div class="v104‑actions">
+        <button class="btn btn‑outline" id="btnCancelSettings" type="button">Close</button>
     </div>
 </div>`;
         if (oldModalParent) oldModal.replaceWith(modal);
         else document.body.appendChild(modal);
         const style = document.createElement('style');
-        style.id = 'settings-v105-style';
+        style.id = 'settings‑v105‑style';
         style.textContent = styleText;
         document.head.appendChild(style);
-        const content = modal.querySelector('.v104-content');
-        const tabs = modal.querySelector('.v104-tabs');
+        const content = modal.querySelector('.v104‑content');
+        const tabs = modal.querySelector('.v104‑tabs');
         const closeButton = modal.querySelector('#btnCloseSettings');
         const groups = [
             { id: 'basic', label: 'Basic settings' },
@@ -187,43 +187,43 @@
         for (const group of groups) {
             groupSections[group.id] = [];
             const tab = document.createElement('button');
-            tab.type = 'button'; tab.className = 'v104-tab'; tab.role = 'tab';
-            tab.id = `v104-tab-${group.id}`; tab.dataset.group = group.id; tab.textContent = group.label;
-            tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
+            tab.type = 'button'; tab.className = 'v104‑tab'; tab.role = 'tab';
+            tab.id = `v104‑tab‑${group.id}`; tab.dataset.group = group.id; tab.textContent = group.label;
+            tab.setAttribute('aria‑controls', `v104‑panel‑${group.id}`);
             tabs.appendChild(tab);
         }
         const basicSec = document.createElement('section');
-        basicSec.className = 'control-section';
+        basicSec.className = 'control‑section';
         basicSec.dataset.v104Group = 'basic';
         basicSec.innerHTML = `
-        <div class="section-title">Region</div>
-        <div class="v104-region">
-            <label for="v104-region">Region</label>
-            <select id="v104-region">
-                <option value="china-mainland">China (Mainland)</option>
-                <option value="china-hmt">China (Hong Kong, Macao, Taiwan)</option>
+        <div class="section‑title">Region</div>
+        <div class="v104‑region">
+            <label for="v104‑region">Region</label>
+            <select id="v104‑region">
+                <option value="china‑mainland">China (Mainland)</option>
+                <option value="china‑hmt">China (Hong Kong, Macao, Taiwan)</option>
                 <option value="uk">United Kingdom</option>
                 <option value="usa">United States</option>
             </select>
         </div>
-        <div class="section-title" style="margin-top:16px;">Panel Size</div>
-        <div class="panel-size-row"></div>`;
+        <div class="section‑title" style="margin‑top:16px;">Panel Size</div>
+        <div class="panel‑size‑row"></div>`;
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
-        regionSelect = basicSec.querySelector('#v104-region');
-        panelRowContainer = basicSec.querySelector(".panel-size-row");
+        regionSelect = basicSec.querySelector('#v104‑region');
+        panelRowContainer = basicSec.querySelector(".panel‑size‑row");
         renderPanelButtons();
 
         const aboutSection = document.createElement('section');
-        aboutSection.className = 'control-section v104-about';
+        aboutSection.className = 'control‑section v104‑about';
         aboutSection.dataset.v104Group = 'about';
         aboutSection.innerHTML = `
-        <div class="section-title">About this project</div>
-        <p>LED Matrix Simulator · v1.0.6-beta</p>
-        <p>Open-source LED dot-matrix sign simulator.</p>
-        <p><a href="https://github.com/Zhou38551/LED-Matrix-Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-outline" id="v104-reset" type="button">Reset all settings</button>
+        <div class="section‑title">About this project</div>
+        <p>LED Matrix Simulator · v1.0.6‑beta</p>
+        <p>Open‑source LED dot‑matrix sign simulator.</p>
+        <p><a href="https://github.com/Zhou38551/LED‑Matrix‑Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
+        <div style="margin‑top:12px;display:flex;gap:8px;flex‑wrap:wrap;">
+            <button class="btn btn‑outline" id="v104‑reset" type="button">Reset all settings</button>
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
@@ -258,37 +258,38 @@
         const activateGroup = id => {
             groups.forEach(group => {
                 const active = group.id === id;
-                const tab = tabs.querySelector(`[data-group="${group.id}"]`);
-                tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
+                const tab = tabs.querySelector(`[data‑group="${group.id}"]`);
+                tab.setAttribute('aria‑selected', String(active)); tab.tabIndex = active ? 0 : ‑1;
                 groupSections[group.id].forEach(sec => { sec.hidden = !active; });
             });
         };
         tabs.addEventListener('click', ev=>{
-            const tab = ev.target.closest('[data-group]');
+            const tab = ev.target.closest('[data‑group]');
             if(tab) activateGroup(tab.dataset.group);
         });
         tabs.addEventListener('keydown', ev=>{
             if(!['ArrowLeft','ArrowRight'].includes(ev.key)) return;
             ev.preventDefault();
-            const idx = groups.findIndex(g=>tabs.querySelector(`[data-group="${g.id}"]`)===document.activeElement);
-            const nextIdx = (idx + (ev.key==='ArrowRight'?1:-1)+groups.length) % groups.length;
-            const tab = tabs.querySelector(`[data-group="${groups[nextIdx].id}"]`);
+            const idx = groups.findIndex(g=>tabs.querySelector(`[data‑group="${g.id}"]`)===document.activeElement);
+            const nextIdx = (idx + (ev.key==='ArrowRight'?1:‑1)+groups.length) % groups.length;
+            const tab = tabs.querySelector(`[data‑group="${groups[nextIdx].id}"]`);
             tab.focus(); activateGroup(groups[nextIdx].id);
         });
         activateGroup('basic');
         let isOpen = false;
         const open = () => {
             modal.classList.add('open');
-            modal.setAttribute('aria-hidden','false');
-            document.body.classList.add('modal-open');
+            modal.setAttribute('aria‑hidden','false');
+            document.body.classList.add('modal‑open');
             isOpen=true;
+            renderPanelButtons();
             syncPanelButtonState();
-            tabs.querySelector('[data-group="basic"]').focus();
+            tabs.querySelector('[data‑group="basic"]').focus();
         };
         const close = () => {
             modal.classList.remove('open');
-            modal.setAttribute('aria-hidden','true');
-            document.body.classList.remove('modal-open');
+            modal.setAttribute('aria‑hidden','true');
+            document.body.classList.remove('modal‑open');
             isOpen=false;
             openButton.focus();
         };
@@ -307,7 +308,7 @@
                 ctx.fillRect = function(x,y,w,h){
                     const color = String(ctx.fillStyle).toLowerCase().replace(/\s/g,'');
                     if(!preferences.grid && (color === '#111111' || color === 'rgb(17,17,17)')) return;
-                    if(!preferences.beadBorder && w === AppState.SCALE-1 && h === AppState.SCALE-1){ w++; h++; }
+                    if(!preferences.beadBorder && w === AppState.SCALE‑1 && h === AppState.SCALE‑1){ w++; h++; }
                     if(color.startsWith('rgb(') && color!=='rgb(17,17,17)' && preferences.brightness!==100){
                         const ch = color.match(/[\d.]+/g);
                         if(ch && ch.length>=3){
@@ -325,7 +326,7 @@
         if(originalBuild && !Renderer.__v105MarginWrapped){
             Renderer.buildBitmap = function(...args){
                 const scale = AppState.fontSizeScale;
-                AppState.fontSizeScale = scale * (1-Number(preferences.safeMargin)/100);
+                AppState.fontSizeScale = scale * (1‑Number(preferences.safeMargin)/100);
                 try{ return originalBuild.apply(Renderer,args); }finally{ AppState.fontSizeScale = scale; }
             };
             Renderer.__v105MarginWrapped = true;
@@ -373,7 +374,7 @@
             if(th){ th.value='0.5'; th.dispatchEvent(new Event('input',{bubbles:true})); }
             refresh();
         };
-        aboutSection.querySelector('#v104-reset').addEventListener('click', reset);
+        aboutSection.querySelector('#v104‑reset').addEventListener('click', reset);
         window[CONTROLLER_KEY] = {
             destroy(){
                 openButton.removeEventListener('click', open);
