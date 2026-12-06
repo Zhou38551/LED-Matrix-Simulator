@@ -1,4 +1,4 @@
-// settings.js — v1.0.6-beta (trimmed, work with v105-features.js)
+// settings.js — v1.0.8-beta (trimmed, work with v105-features.js)
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
@@ -10,7 +10,9 @@
         beadBorder: true,
         safeMargin: 0,
         exportFormat: 'png',
-        frameRate: 30
+        frameRate: 30,
+        express: false,
+        doors: false
     });
 
     const regionLanguage = {
@@ -27,7 +29,9 @@
             "请站稳扶好",
             "文明乘车 先下后上",
             "下一站：钱江路站",
-            "本次列车开往湘湖方向"
+            "本次列车开往湘湖方向",
+            "下一站：体育西路站",
+            "本次列车开往番禺广场方向"
         ],
         "china-hmt": [
             "下一站：XX站",
@@ -67,7 +71,7 @@
     };
     const savePreferences = state => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        catch (error) { console.warn('[settings v1.0.6-beta] Could not save preferences:', error); }
+        catch (error) { console.warn('[settings v1.0.8-beta] Could not save preferences:', error); }
     };
 
     let currentRegionValue = null;
@@ -129,7 +133,7 @@
         modal.innerHTML = `
 <div class="v104-box setting-box">
     <div class="v104-heading">
-        <h2 id="settingTitle">Settings · v1.0.6-beta</h2>
+        <h2 id="settingTitle">Settings · v1.0.8-beta</h2>
         <button class="modal-close" id="btnCloseSettings" type="button" aria-label="Close settings">×</button>
     </div>
     <nav class="v104-tabs" role="tablist" aria-label="Settings groups"></nav>
@@ -178,6 +182,17 @@
                 <option value="uk">United Kingdom</option>
                 <option value="usa">United States</option>
             </select>
+        </div>
+        <div class="v108-metro" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;">
+            <div class="section-title">Guangzhou Metro / 广州地铁</div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer;">
+                <input type="checkbox" id="v108-express">
+                <span>快车标识 Express（左侧固定区域）</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer;">
+                <input type="checkbox" id="v108-doors">
+                <span>本侧开门 Doors on this side（右侧绿色闪烁箭头）</span>
+            </label>
         </div>`;
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
@@ -189,7 +204,7 @@
         aboutSection.dataset.v104Group = 'about';
         aboutSection.innerHTML = `
         <div class="section-title">About this project</div>
-        <p>LED Matrix Simulator · v1.0.6-beta</p>
+        <p>LED Matrix Simulator · v1.0.8-beta</p>
         <p>Open-source LED dot-matrix sign simulator.</p>
         <p><a href="https://github.com/Zhou38551/LED-Matrix-Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -226,6 +241,28 @@
             renderTemplateList();
         };
         regionSelect.addEventListener('change', persistRegion);
+
+        // v1.0.8 广州地铁：快车 / 本侧开门开关
+        const expressCb = basicSec.querySelector('#v108-express');
+        const doorsCb = basicSec.querySelector('#v108-doors');
+        const applyMetroPrefs = () => {
+            if (typeof AppState !== 'undefined') {
+                AppState.expressMode = !!preferences.express;
+                AppState.doorsOpen = !!preferences.doors;
+            }
+            if (expressCb) expressCb.checked = !!preferences.express;
+            if (doorsCb) doorsCb.checked = !!preferences.doors;
+        };
+        const onMetroChange = () => {
+            preferences.express = expressCb ? expressCb.checked : false;
+            preferences.doors = doorsCb ? doorsCb.checked : false;
+            savePreferences(preferences);
+            applyMetroPrefs();
+            refresh();
+        };
+        if (expressCb) expressCb.addEventListener('change', onMetroChange);
+        if (doorsCb) doorsCb.addEventListener('change', onMetroChange);
+        applyMetroPrefs();
 
         const activateGroup = id => {
             groups.forEach(group => {
@@ -323,6 +360,7 @@
             regionSelect.value = 'uk';
             currentRegionValue = 'uk';
             persistRegion();
+            applyMetroPrefs();
 
             const btns = document.querySelectorAll('#sectionPanel .btn[data-cols]');
             const defBtn = Array.from(btns).find(b=>b.dataset.cols==='320'&&b.dataset.rows==='40');
