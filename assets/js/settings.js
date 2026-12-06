@@ -1,4 +1,4 @@
-// settings.js — v1.0.6-beta | fixed panel size multi-select bug
+// settings.js — v1.0.6-beta | fixed duplicate buttons + state sync + single select
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
@@ -45,6 +45,11 @@
             "Please yield your seat"
         ]
     };
+    const panelPresets = [
+        { cols: 320, rows: 40, label: "1280 × 160 Standard" },
+        { cols: 96, rows: 16, label: "384 × 16 Ultra-wide (HZK16)" },
+        { cols: 128, rows: 16, label: "128 × 16 Hangzhou Metro (HZK16)" }
+    ];
     const styleText = `
       .v104-modal{display:none;position:fixed;inset:0;z-index:1100;padding:16px;background:rgba(0,0,0,.76);align-items:center;justify-content:center}
       .v104-modal.open{display:flex}.v104-box{width:min(620px,100%);max-height:min(90vh,850px);overflow:auto;background:var(--surface,#15152a);color:var(--text,#e8e8f0);border:1px solid var(--border,#2a2a44);box-shadow:0 18px 60px #000b;padding:20px}
@@ -53,6 +58,8 @@
       .v104-modal .control-section{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.09)}.v104-modal .control-section[hidden]{display:none!important}
       .v104-modal .section-title{font-size:.75rem;color:#d0d0e0}.v104-extra{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.v104-extra .control-group{min-width:150px}.v104-extra input[type=checkbox]{accent-color:#ff4a4a;width:16px;height:16px}.v104-extra select,.v104-extra input[type=range]{width:100%}
       .v104-region{max-width:320px;margin-top:12px}.v104-about{line-height:1.7;color:var(--text-secondary,#999)}.v104-about a{color:#ff8c3a}.v104-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:14px}
+      .panel-size-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+      .panel-size-btn.active{background:#ff4a4a22;border-color:#ff4a4a;color:#ff8c3a}
       body.modal-open{overflow:hidden}
       @media(max-width:520px){.v104-box{padding:14px}.v104-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v104-tab{padding:8px 5px}}
     `;
@@ -65,30 +72,39 @@
         catch (error) { console.warn('[settings v1.0.6-beta] Could not save preferences:', error); }
     };
     let currentRegionValue = null;
+    let panelRowContainer = null;
 
-    // 面板尺寸单选互斥处理
-    function bindPanelSizeButtons() {
-        const panelBtns = document.querySelectorAll('.panel-size-btn');
-        panelBtns.forEach(btn => {
+    function renderPanelButtons() {
+        if (!panelRowContainer) return;
+        panelRowContainer.innerHTML = "";
+        panelPresets.forEach(preset => {
+            const btn = document.createElement("button");
+            btn.className = "btn btn-outline panel-size-btn";
+            btn.dataset.cols = preset.cols;
+            btn.dataset.rows = preset.rows;
+            btn.textContent = preset.label;
             btn.onclick = () => {
-                panelBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                const cols = Number(btn.dataset.cols);
-                const rows = Number(btn.dataset.rows);
+                const c = Number(btn.dataset.cols);
+                const r = Number(btn.dataset.rows);
                 if (AppState) {
-                    AppState.GRID_COLS = cols;
-                    AppState.GRID_ROWS = rows;
+                    AppState.GRID_COLS = c;
+                    AppState.GRID_ROWS = r;
                 }
                 if (typeof Renderer !== 'undefined') Renderer.refresh();
+                syncPanelButtonState();
             };
+            panelRowContainer.appendChild(btn);
         });
+        syncPanelButtonState();
     }
-    function setActivePanelButton(cols, rows) {
-        const panelBtns = document.querySelectorAll('.panel-size-btn');
-        panelBtns.forEach(b => {
+    function syncPanelButtonState() {
+        if (!AppState || !panelRowContainer) return;
+        const cols = AppState.GRID_COLS;
+        const rows = AppState.GRID_ROWS;
+        panelRowContainer.querySelectorAll(".panel-size-btn").forEach(b => {
             const bc = Number(b.dataset.cols);
             const br = Number(b.dataset.rows);
-            b.classList.toggle('active', bc === cols && br === rows);
+            b.classList.toggle("active", bc === cols && br === rows);
         });
     }
 
@@ -176,7 +192,6 @@
             tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
             tabs.appendChild(tab);
         }
-        // basic 地区 + 面板尺寸
         const basicSec = document.createElement('section');
         basicSec.className = 'control-section';
         basicSec.dataset.v104Group = 'basic';
@@ -192,16 +207,13 @@
             </select>
         </div>
         <div class="section-title" style="margin-top:16px;">Panel Size</div>
-        <div class="control-row">
-            <button class="btn btn-outline panel-size-btn" data-cols="320" data-rows="40">1280 × 160 Standard</button>
-            <button class="btn btn-outline panel-size-btn" data-cols="96" data-rows="16">384 × 16 Ultra-wide (HZK16)</button>
-            <button class="btn btn-outline panel-size-btn" data-cols="128" data-rows="16">128 × 16 Hangzhou Metro (HZK16)</button>
-        </div>`;
+        <div class="panel-size-row"></div>`;
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
         regionSelect = basicSec.querySelector('#v104-region');
+        panelRowContainer = basicSec.querySelector(".panel-size-row");
+        renderPanelButtons();
 
-        // about面板
         const aboutSection = document.createElement('section');
         aboutSection.className = 'control-section v104-about';
         aboutSection.dataset.v104Group = 'about';
@@ -217,7 +229,6 @@
         groupSections.about = [aboutSection];
 
         let preferences = { ...defaults, ...loadPreferences() };
-        // 地区初始化
         try {
             const savedRegion = localStorage.getItem(REGION_KEY);
             if (savedRegion && regionSelect && regionLanguage[savedRegion]) {
@@ -234,12 +245,6 @@
         }
         applyLanguage(currentRegionValue);
         renderTemplateList();
-
-        // 绑定面板按钮 + 初始化选中状态
-        bindPanelSizeButtons();
-        if (AppState) {
-            setActivePanelButton(AppState.GRID_COLS, AppState.GRID_ROWS);
-        }
 
         const persistRegion = () => {
             if (!regionSelect) return;
@@ -272,8 +277,21 @@
         });
         activateGroup('basic');
         let isOpen = false;
-        const open = () => { modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.classList.add('modal-open'); isOpen=true; tabs.querySelector('[data-group="basic"]').focus(); };
-        const close = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.classList.remove('modal-open'); isOpen=false; openButton.focus(); };
+        const open = () => {
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden','false');
+            document.body.classList.add('modal-open');
+            isOpen=true;
+            syncPanelButtonState();
+            tabs.querySelector('[data-group="basic"]').focus();
+        };
+        const close = () => {
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden','true');
+            document.body.classList.remove('modal-open');
+            isOpen=false;
+            openButton.focus();
+        };
         openButton.addEventListener('click', open);
         closeButton.addEventListener('click', close);
         modal.querySelector('#btnCancelSettings').addEventListener('click', close);
@@ -281,7 +299,6 @@
         const onKey = ev=>{ if(ev.key==='Escape' && isOpen) close(); };
         document.addEventListener('keydown', onKey);
 
-        // Renderer 包装：亮度、网格、灯珠边框、安全边距、录制帧率、导出格式
         const originalDraw = typeof Renderer !== 'undefined' ? Renderer.draw : null;
         if (originalDraw && !Renderer.__v105DrawWrapped) {
             Renderer.draw = function(...args) {
@@ -331,7 +348,6 @@
             Exporter.__v105ImageWrapped = true;
         }
         const refresh = ()=>{ if(typeof Renderer!=='undefined') Renderer.refresh(); };
-        // 重置全部设置
         const reset = () => {
             if(!window.confirm('Reset all settings to their defaults?')) return;
             if(!window.confirm('This resets region and display preferences. Continue?')) return;
@@ -340,9 +356,13 @@
             regionSelect.value = 'uk';
             currentRegionValue = 'uk';
             persistRegion();
-            const btns = document.querySelectorAll('.panel-size-btn');
-            const defBtn = Array.from(btns).find(b=>b.dataset.cols==='320'&&b.dataset.rows==='40');
-            if(defBtn) defBtn.click();
+            const target = panelPresets[0];
+            if (AppState) {
+                AppState.GRID_COLS = target.cols;
+                AppState.GRID_ROWS = target.rows;
+            }
+            renderPanelButtons();
+            syncPanelButtonState();
             const dm = document.getElementById('displayMode');
             if(dm){ dm.value='scroll'; dm.dispatchEvent(new Event('change',{bubbles:true})); }
             const sp = document.getElementById('scrollSpeed');
