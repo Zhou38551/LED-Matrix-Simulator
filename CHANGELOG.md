@@ -19,14 +19,14 @@
 
 ### 改动 | Changes
 
-新增附属工具 converter-1.0 本地转码器，支持 MP4 / WebM / MP3 互转，网页版可在手机浏览器直接使用。
-Add auxiliary converter-1.0 transcoding tool, supports MP4 / WebM / MP3 conversion, web version available directly on mobile browsers.
+- 新增附属工具 converter-1.0 本地转码器，支持 MP4 / WebM / MP3 互转，网页版可在手机浏览器直接使用。
+  Add auxiliary converter-1.0 transcoding tool, supports MP4 / WebM / MP3 conversion, web version available directly on mobile browsers.
 
-网页版转码全程本地运算，文件不上传；默认输出 MP4，适配 iOS、鸿蒙 Next 原生播放。
-All transcoding runs locally in browser without uploading files; default output MP4 for native playback on iOS and HarmonyOS Next.
+- 网页版转码全程本地运算，文件不上传；默认输出 MP4，适配 iOS、鸿蒙 Next 原生播放。
+  All transcoding runs locally in browser without uploading files; default output MP4 for native playback on iOS and HarmonyOS Next.
 
-保留桌面 Python 版转换器，适合电脑批量处理。
-Desktop Python converter is preserved for batch processing on PC.
+- 保留桌面 Python 版转换器，适合电脑批量处理。
+  Desktop Python converter is preserved for batch processing on PC.
 
 ## v1.0.8-beta
 
