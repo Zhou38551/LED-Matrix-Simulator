@@ -167,7 +167,17 @@ const Renderer = {
                 }
             }
         }
-        // 左右本侧开门为叠加贴图，由 syncDoorOverlay 控制，不画进点阵像素
+    },
+
+    // 把开门贴图绘制到canvas，用于导出截图/录屏
+    drawDoorBitmapsToCanvas(){
+        if(!Renderer.isGuangzhou() || !AppState.doorsOpen) return;
+        const S = AppState.SCALE;
+        const layout = Renderer.getLayout();
+        const leftImg = document.getElementById('doorMarkerLeft');
+        const rightImg = document.getElementById('doorMarkerRight');
+        if(leftImg && leftImg.complete) Renderer.ctx.drawImage(leftImg, layout.doorW*0,0, layout.DOOR_IMG_W*S, AppState.CANVAS_H);
+        if(rightImg && rightImg.complete) Renderer.ctx.drawImage(rightImg, (AppState.GRID_COLS-layout.doorW)*S,0, layout.DOOR_IMG_W*S, AppState.CANVAS_H);
     },
 
     // 左右本侧开门贴图显隐（仅广州模式；闪烁由 CSS 动画完成）
@@ -393,6 +403,7 @@ const Renderer = {
         const textW = Math.max(1, AppState.textWidthGrid - leftPad);
         const centerOffset = Math.floor((layout.midCols - textW) / 2) - leftPad;
 
+        // ✅ v1.1.1‑beta：文字只渲染中间有效区域，不侵入左右固定区
         for (let r = 0; r < AppState.GRID_ROWS; r++) {
             for (let c = layout.leftW; c < AppState.GRID_COLS - layout.rightW; c++) {
                 const lc = c - layout.leftW;
@@ -412,6 +423,7 @@ const Renderer = {
         }
 
         Renderer.drawFixedAreas(litColor);
+        Renderer.drawDoorBitmapsToCanvas();
 
         document.getElementById('totalCount').textContent = (AppState.GRID_COLS * AppState.GRID_ROWS).toLocaleString();
         document.getElementById('sizeBadge').textContent = `${AppState.GRID_COLS * AppState.SCALE} × ${AppState.GRID_ROWS * AppState.SCALE}`;
@@ -616,6 +628,11 @@ const UI = {
 
         document.querySelectorAll('#sectionPanel .btn[data-cols]').forEach(btn => {
             btn.addEventListener('click', function() {
+                // v1.1.1‑beta：切换预设重置广州地铁快车、开门状态
+                if(window.__settingsResetMetroOnPresetChange){
+                    window.__settingsResetMetroOnPresetChange();
+                }
+
                 if (AppState.isRecording) Exporter.stopRecording();
                 document.querySelectorAll('#sectionPanel .btn[data-cols]').forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
