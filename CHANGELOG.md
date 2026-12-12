@@ -1,5 +1,20 @@
 # 更新日志 | Changelog
 
+### v1.1.1‑beta
+- 修复广州地铁预设文字越界，文字侵入固定标识区域
+  Fix text overflow into fixed indicator area on Guangzhou Metro preset
+- 修复截图、录屏导出时开门贴图、快车标识不显示
+  Fix missing door indicator and express mark in image and video export
+- 修复切换预设时快车、开门开关状态残留、闪烁时序异常
+  Fix leftover switch state and unsynchronized blink timer when switching presets
+- 优化移动端设置弹窗触摸点击响应
+  Improve touch responsiveness of settings panel on mobile devices
+- 非广州预设自动隐藏快车、开门标识选项
+  Hide express / door options automatically for non‑Guangzhou presets
+- 设置面板新增 Contact 反馈入口，展示邮箱与 QQ 反馈群
+  Add Contact feedback entry, display email addresses and QQ feedback group
+
+
 ## v1.1.0-beta
 
 ### 改动 | Changes
