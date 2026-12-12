@@ -167,25 +167,85 @@ const Renderer = {
                 }
             }
         }
+        // 左右本侧开门贴图由 drawDoors 画进点阵画布
     },
 
-    // 把开门贴图绘制到canvas，用于导出截图/录屏
-    drawDoorBitmapsToCanvas(){
-        if(!Renderer.isGuangzhou() || !AppState.doorsOpen) return;
-        const S = AppState.SCALE;
-        const layout = Renderer.getLayout();
-        const leftImg = document.getElementById('doorMarkerLeft');
-        const rightImg = document.getElementById('doorMarkerRight');
-        if(leftImg && leftImg.complete) Renderer.ctx.drawImage(leftImg, layout.doorW*0,0, layout.DOOR_IMG_W*S, AppState.CANVAS_H);
-        if(rightImg && rightImg.complete) Renderer.ctx.drawImage(rightImg, (AppState.GRID_COLS-layout.doorW)*S,0, layout.DOOR_IMG_W*S, AppState.CANVAS_H);
+    // ---- v1.1.1-beta 本侧开门贴图：直接画进画布，截图/录屏可一并导出 ----
+    DOOR_IMG: null,
+    DOOR_INSET: 6,
+    DOOR_BLINK_MS: 1200,
+    doorTimer: null,
+
+    loadDoorImage: () => {
+        if (Renderer.DOOR_IMG || Renderer.__doorImgTried) return;
+        Renderer.__doorImgTried = true;
+        if (typeof Image === 'undefined') return;
+        const img = new Image();
+        img.onload = () => {
+            if (!img.width || !img.height) { Renderer.__doorImgTried = false; return; }
+            Renderer.DOOR_IMG = img;
+            Renderer.syncDoorOverlay();
+            Renderer.draw();
+        };
+        img.onerror = () => { Renderer.__doorImgTried = false; };
+        img.src = 'assets/img/door-open.png';
     },
 
-    // 左右本侧开门贴图显隐（仅广州模式；闪烁由 CSS 动画完成）
+    doorCanvasReady: () => !!(Renderer.DOOR_IMG && Renderer.DOOR_IMG.width && Renderer.DOOR_IMG.height),
+
+    // 两个开门贴图的位置尺寸（与旧 CSS 贴图对齐：左右内缩 6px、高度 80%、垂直居中）
+    getDoorRects: () => {
+        const img = Renderer.DOOR_IMG;
+        if (!img || !img.width || !img.height) return null;
+        const H = AppState.CANVAS_H;
+        const h = H * 0.8;
+        const w = h * (img.width / img.height);
+        const y = (H - h) / 2;
+        const inset = Renderer.DOOR_INSET;
+        return [
+            { x: inset, y, w, h },
+            { x: AppState.CANVAS_W - inset - w, y, w, h }
+        ];
+    },
+
+    drawDoors: () => {
+        if (!Renderer.isGuangzhou() || !AppState.doorsOpen) return;
+        if (!Renderer.doorCanvasReady()) return;
+        const img = Renderer.DOOR_IMG;
+        // 与 CSS doorBlink 一致：1.2s 一个周期，前半亮、后半灭
+        const phase = (typeof performance !== 'undefined' ? performance.now() : Date.now()) % Renderer.DOOR_BLINK_MS;
+        if (phase >= Renderer.DOOR_BLINK_MS / 2) return;
+        const rects = Renderer.getDoorRects();
+        if (!rects) return;
+        const ctx = Renderer.ctx;
+        const prevSmoothing = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = false;
+        rects.forEach(r => ctx.drawImage(img, r.x, r.y, r.w, r.h));
+        ctx.imageSmoothingEnabled = prevSmoothing;
+    },
+
+    // 静态显示没有动画循环时，用定时器维持开门贴图闪烁
+    syncDoorTimer: () => {
+        const need = AppState.mode === 'static' && Renderer.isGuangzhou() && AppState.doorsOpen && Renderer.doorCanvasReady();
+        if (need && !Renderer.doorTimer) {
+            Renderer.doorTimer = setInterval(() => Renderer.draw(), 300);
+        } else if (!need && Renderer.doorTimer) {
+            clearInterval(Renderer.doorTimer);
+            Renderer.doorTimer = null;
+        }
+    },
+
+    // 开门贴图显隐：贴图已画进画布时隐藏 DOM 叠加层，图片未加载时退回 DOM 叠加层
     syncDoorOverlay: () => {
         const left = document.getElementById('doorMarkerLeft');
         const right = document.getElementById('doorMarkerRight');
         const show = Renderer.isGuangzhou() && AppState.doorsOpen;
-        [left, right].forEach(el => { if (el) el.style.display = show ? 'block' : 'none'; });
+        const canvasMode = Renderer.doorCanvasReady();
+        [left, right].forEach(el => {
+            if (!el) return;
+            el.style.display = (show && !canvasMode) ? 'block' : 'none';
+        });
+        Renderer.syncDoorTimer();
     },
 
     buildBitmap: () => {
@@ -403,7 +463,6 @@ const Renderer = {
         const textW = Math.max(1, AppState.textWidthGrid - leftPad);
         const centerOffset = Math.floor((layout.midCols - textW) / 2) - leftPad;
 
-        // ✅ v1.1.1‑beta：文字只渲染中间有效区域，不侵入左右固定区
         for (let r = 0; r < AppState.GRID_ROWS; r++) {
             for (let c = layout.leftW; c < AppState.GRID_COLS - layout.rightW; c++) {
                 const lc = c - layout.leftW;
@@ -423,7 +482,7 @@ const Renderer = {
         }
 
         Renderer.drawFixedAreas(litColor);
-        Renderer.drawDoorBitmapsToCanvas();
+        Renderer.drawDoors();
 
         document.getElementById('totalCount').textContent = (AppState.GRID_COLS * AppState.GRID_ROWS).toLocaleString();
         document.getElementById('sizeBadge').textContent = `${AppState.GRID_COLS * AppState.SCALE} × ${AppState.GRID_ROWS * AppState.SCALE}`;
@@ -458,7 +517,9 @@ const Renderer = {
 
     refresh: () => {
         Renderer.buildBitmap();
+        Renderer.loadDoorImage();
         Renderer.syncDoorOverlay();
+        Renderer.syncDoorTimer();
         const needAnim = AppState.mode !== 'static';
         if (!needAnim) {
             if (AppState.animFrame) {
@@ -628,11 +689,6 @@ const UI = {
 
         document.querySelectorAll('#sectionPanel .btn[data-cols]').forEach(btn => {
             btn.addEventListener('click', function() {
-                // v1.1.1‑beta：切换预设重置广州地铁快车、开门状态
-                if(window.__settingsResetMetroOnPresetChange){
-                    window.__settingsResetMetroOnPresetChange();
-                }
-
                 if (AppState.isRecording) Exporter.stopRecording();
                 document.querySelectorAll('#sectionPanel .btn[data-cols]').forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
@@ -640,7 +696,12 @@ const UI = {
                 AppState.GRID_COLS = parseInt(this.dataset.cols);
                 AppState.GRID_ROWS = parseInt(this.dataset.rows);
                 AppState.SCALE = parseInt(this.dataset.scale);
-                
+
+                // v1.1.1-beta：切换面板预设时重置广州地铁快车/开门状态，并同步选项显隐
+                if (window.__settingsResetMetroOnPresetChange) {
+                    window.__settingsResetMetroOnPresetChange();
+                }
+
                 Renderer.resizeCanvas();
                 AppState.scrollOffset = -AppState.GRID_COLS; 
                 AppState.fontSizeScale = 1.0;
@@ -728,16 +789,15 @@ const UI = {
 
 // 延迟安全启动，避免页面刚加载直接卡死
 function safeBoot() {
+    const boot = () => {
+        Renderer.loadDoorImage();
+        UI.init();
+        Renderer.refresh();
+    };
     if ('requestIdleCallback' in window) {
-        requestIdleCallback(() => {
-            UI.init();
-            Renderer.refresh();
-        }, { timeout: 300 });
+        requestIdleCallback(boot, { timeout: 300 });
     } else {
-        setTimeout(() => {
-            UI.init();
-            Renderer.refresh();
-        }, 200);
+        setTimeout(boot, 200);
     }
 }
 safeBoot();
