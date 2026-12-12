@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LED Matrix Simulator</title>
+  <!-- PWA manifest -->
+  <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="assets/css/style.css?v=1.1.1">
   <link rel="stylesheet" href="assets/css/matrix-enhancements.css?v=1.1.1">
   <script>
@@ -20,7 +22,6 @@
     <h1>LED Matrix Simulator</h1>
     <div class="subtitle">Open-source LED dot-matrix sign simulator</div>
   </header>
-
   <div class="led-display-wrapper">
     <div class="canvas-container">
       <canvas id="ledCanvas"></canvas>
@@ -35,19 +36,17 @@
       <span id="scrollStatus">◀ Scrolling</span>
     </div>
   </div>
-
   <!-- 常驻控制面板 -->
   <div class="control-panel">
     <section class="control-section" id="sectionPanel">
       <div class="section-title">📏 Panel Size</div>
       <div class="control-row">
         <button class="btn btn-outline" data-cols="320" data-rows="40" data-scale="4">1280 × 160 Standard</button>
-        <button class="btn btn-outline" data-cols="96" data-rows="16" data-scale="4">384 × 16 Ultra-wide (HZK16)</button>
+        <button class="btn btn-outline" data-cols="96" data-rows="16" data-scale="4">384 × 16 Ultra‑wide (HZK16)</button>
         <button class="btn btn-outline" data-cols="128" data-rows="16" data-scale="4">128 × 16 Hangzhou Metro (HZK16)</button>
         <button class="btn btn-outline" data-cols="192" data-rows="16" data-scale="4">192 × 16 Guangzhou Metro (HZK16)</button>
       </div>
     </section>
-
     <section class="control-section" id="sectionFont">
       <div class="section-title">🔤 Font & Text</div>
       <div class="control-row">
@@ -92,7 +91,6 @@
         </div>
       </div>
     </section>
-
     <section class="control-section" id="sectionColor">
       <div class="section-title">🎨 LED Color</div>
       <div class="control-row">
@@ -113,7 +111,6 @@
         </div>
       </div>
     </section>
-
     <section class="control-section" id="sectionExport">
       <div class="section-title">🎬 Controls & Export</div>
       <div class="control-row">
@@ -123,19 +120,29 @@
       </div>
     </section>
   </div>
-
   <footer class="app-footer" id="appVersion">
     LED Matrix Simulator · v1.1.1-beta · Open Source · Maintained by Zhou38551 & KultaLoisto763
   </footer>
 </div>
-
 <div class="toast" id="toast"></div>
-
 <script defer src="assets/js/main.js?v=1.1.1"></script>
 <script defer src="assets/js/render-fix.js?v=1.1.1"></script>
 <script defer src="assets/js/settings.js?v=1.1.1"></script>
 <script defer src="assets/js/v105-features.js?v=1.1.1"></script>
 <script defer src="assets/js/v105e-ui.js?v=1.1.1"></script>
-
+<!-- PWA Service‑Worker 注册 -->
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then(reg => {
+            console.log("✅ Service‑Worker注册成功", reg.scope);
+        })
+        .catch(err => {
+            console.warn("⚠️ Service‑Worker注册失败，非HTTPS环境正常现象：", err);
+        });
+    });
+}
+</script>
 </body>
 </html>
