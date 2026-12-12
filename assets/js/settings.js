@@ -72,7 +72,6 @@
     };
     let currentRegionValue = null;
     let contactModal = null;
-
     // 更新广州地铁复选框显隐：仅 192×16广州模式显示
     function updateMetroOptionVisibility(){
         const metroWrap = document.querySelector('.v108-metro');
@@ -80,7 +79,6 @@
         const isGZ = AppState.GRID_COLS === 192 && AppState.GRID_ROWS === 16;
         metroWrap.style.display = isGZ ? 'flex' : 'none';
     }
-
     function renderTemplateList(){
         const container = document.getElementById("templateList");
         if(!container || !currentRegionValue) return;
@@ -117,11 +115,11 @@
     };
     const init = () => {
         if (window[CONTROLLER_KEY]) window[CONTROLLER_KEY].destroy();
-        const openButtonOriginal = document.getElementById('btnSettings') || document.getElementById('btnOpenSettings');
+        // -------- 修复：移除 cloneNode+replaceWith，直接使用原始按钮 --------
+        const openButton = document.getElementById('btnSettings') || document.getElementById('btnOpenSettings');
         const oldModal = document.getElementById('settingModal');
-        if (!openButtonOriginal) return;
-        const openButton = openButtonOriginal.cloneNode(true);
-        openButtonOriginal.replaceWith(openButton);
+        if (!openButton) return;
+
         let regionSelect = null;
         const oldModalParent = oldModal && oldModal.parentNode;
         const modal = document.createElement('div');
@@ -145,7 +143,6 @@
 </div>`;
         if (oldModalParent) oldModal.replaceWith(modal);
         else document.body.appendChild(modal);
-
         // Contact 弹窗子模态框
         contactModal = document.createElement('div');
         contactModal.className = 'v104-submodal';
@@ -169,7 +166,6 @@
         const closeContact = ()=> contactModal.classList.remove('open');
         contactModal.querySelectorAll('.btn-close-contact').forEach(b=>b.addEventListener('click',closeContact));
         contactModal.addEventListener('click',ev=>{if(ev.target===contactModal) closeContact();});
-
         const style = document.createElement('style');
         style.id = 'settings-v105-style';
         style.textContent = styleText;
@@ -234,12 +230,10 @@
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
-
         // 打开Contact弹窗
         aboutSection.querySelector('#v104-contact').addEventListener('click',()=>{
             contactModal.classList.add('open');
         });
-
         let preferences = { ...defaults, ...loadPreferences() };
         // 地区初始化
         try {
@@ -266,7 +260,6 @@
             renderTemplateList();
         };
         regionSelect.addEventListener('change', persistRegion);
-
         // v1.0.8 广州地铁：快车 / 本侧开门开关
         const expressCb = basicSec.querySelector('#v108-express');
         const doorsCb = basicSec.querySelector('#v108-doors');
@@ -290,7 +283,6 @@
         if (expressCb) expressCb.addEventListener('change', onMetroChange);
         if (doorsCb) doorsCb.addEventListener('change', onMetroChange);
         applyMetroPrefs();
-
         // 对外暴露，main.js切换面板预设时调用，重置地铁状态 + 更新复选框显隐
         window.__settingsResetMetroOnPresetChange = function(){
             preferences.express = false;
@@ -298,7 +290,6 @@
             savePreferences(preferences);
             applyMetroPrefs();
         };
-
         const activateGroup = id => {
             groups.forEach(group => {
                 const active = group.id === id;
@@ -337,7 +328,6 @@
             }
         };
         document.addEventListener('keydown', onKey);
-
         // Renderer 包装：亮度、网格、灯珠边框、安全边距、录制帧率、导出格式
         const originalDraw = typeof Renderer !== 'undefined' ? Renderer.draw : null;
         if (originalDraw && !Renderer.__v105DrawWrapped) {
