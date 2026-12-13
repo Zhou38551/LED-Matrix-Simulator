@@ -1,11 +1,10 @@
-// settings.js — v1.1.1-beta (trimmed, work with v105-features.js)
+// settings.js — v1.1.2-beta (trimmed, work with v105-features.js)
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
     const CONTROLLER_KEY = '__ledMatrixSettingsV104Controller';
-    const VERSION = 'v1.1.1-beta';
+    const VERSION = 'v1.1.2-beta';
     const FOOTER_TEXT = 'LED Matrix Simulator · ' + VERSION + ' · Open Source · Maintained by Zhou38551 & KultaLoisto763';
-
     const defaults = Object.freeze({
         brightness: 100,
         grid: true,
@@ -16,14 +15,12 @@
         express: false,
         doors: false
     });
-
     const regionLanguage = {
         'china-mainland': 'zh-CN',
         'china-hmt': 'zh-TW',
         'uk': 'en',
         'usa': 'en'
     };
-
     const regionTemplates = {
         "china-mainland": [
             "下一站：XX站",
@@ -54,7 +51,6 @@
             "Please yield your seat"
         ]
     };
-
     const styleText = `
       .v104-modal{display:none;position:fixed;inset:0;z-index:1100;padding:16px;background:rgba(0,0,0,.76);align-items:center;justify-content:center}
       .v104-modal.open{display:flex}.v104-box{width:min(620px,100%);max-height:min(90vh,850px);overflow:auto;background:var(--surface,#15152a);color:var(--text,#e8e8f0);border:1px solid var(--border,#2a2a44);box-shadow:0 18px 60px #000b;padding:20px}
@@ -73,7 +69,6 @@
       body.modal-open{overflow:hidden}
       @media(max-width:520px){.v104-box{padding:14px}.v104-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v104-tab{padding:8px 5px}.v104-contact-item strong{min-width:100%}}
     `;
-
     const loadPreferences = () => {
         try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; }
         catch (_) { return { ...defaults }; }
@@ -82,10 +77,8 @@
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
         catch (error) { console.warn('[settings ' + VERSION + '] Could not save preferences:', error); }
     };
-
     let currentRegionValue = null;
     let contactModal = null;
-
     // 广州地铁开关显隐：仅 192×16 广州预设显示
     function updateMetroOptionVisibility() {
         const wrap = document.querySelector('.v108-metro');
@@ -93,7 +86,6 @@
         const isGZ = typeof AppState !== 'undefined' && AppState.GRID_COLS === 192 && AppState.GRID_ROWS === 16;
         wrap.style.display = isGZ ? 'flex' : 'none';
     }
-
     function renderTemplateList() {
         const container = document.getElementById("templateList");
         if (!container || !currentRegionValue) return;
@@ -114,7 +106,6 @@
             container.appendChild(item);
         });
     }
-
     const applyLanguage = region => {
         const language = regionLanguage[region] || 'en';
         document.documentElement.lang = language;
@@ -129,23 +120,18 @@
                 : language === 'zh-TW' ? '⚙ 設定' : '⚙ 设置';
         }
     };
-
-    // 页脚 / 设置标题版本号兜底（v105e-ui.js 会按自身文案覆盖，这里校正回当前版本）
+    // 页脚 / 设置标题版本号兜底
     const stampVersion = () => {
         const footer = document.getElementById('appVersion');
         if (footer && footer.textContent.indexOf(VERSION) === -1) footer.textContent = FOOTER_TEXT;
         const title = document.querySelector('#settingModal #settingTitle');
         if (title && title.textContent.indexOf(VERSION) === -1) title.textContent = 'Settings · ' + VERSION;
     };
-
     const init = () => {
         if (window[CONTROLLER_KEY]) window[CONTROLLER_KEY].destroy();
-
-        // v1.1.1-beta 修复：不再 cloneNode + replaceWith（克隆会丢掉原有监听，导致设置按钮点不开）
         const openButton = document.getElementById('btnSettings') || document.getElementById('btnOpenSettings');
         const oldModal = document.getElementById('settingModal');
         if (!openButton) return;
-
         let regionSelect = null;
         const oldModalParent = oldModal && oldModal.parentNode;
         const modal = document.createElement('div');
@@ -169,8 +155,7 @@
 </div>`;
         if (oldModalParent) oldModal.replaceWith(modal);
         else document.body.appendChild(modal);
-
-        // 联系方式子弹窗（独立于主设置弹窗，不改动主弹窗内部结构）
+        // Contact独立弹窗
         const oldContact = document.getElementById('contactModal');
         if (oldContact) oldContact.remove();
         contactModal = document.createElement('div');
@@ -198,20 +183,16 @@
     </div>
 </div>`;
         document.body.appendChild(contactModal);
-
         const closeContact = () => contactModal.classList.remove('open');
         contactModal.querySelectorAll('.btn-close-contact').forEach(b => b.addEventListener('click', closeContact));
         contactModal.addEventListener('click', ev => { if (ev.target === contactModal) closeContact(); });
-
         const style = document.createElement('style');
         style.id = 'settings-v105-style';
         style.textContent = styleText;
         document.head.appendChild(style);
-
         const content = modal.querySelector('.v104-content');
         const tabs = modal.querySelector('.v104-tabs');
         const closeButton = modal.querySelector('#btnCloseSettings');
-
         const groups = [
             { id: 'basic', label: 'Basic settings' },
             { id: 'about', label: 'About' }
@@ -225,8 +206,7 @@
             tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
             tabs.appendChild(tab);
         }
-
-        // basic 地区面板
+        // basic面板
         const basicSec = document.createElement('section');
         basicSec.className = 'control-section';
         basicSec.dataset.v104Group = 'basic';
@@ -255,30 +235,25 @@
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
         regionSelect = basicSec.querySelector('#v104-region');
-
-        // about 面板：Contact 与 Reset 并排
+        // about面板：Contact按钮 + Reset按钮并排
         const aboutSection = document.createElement('section');
         aboutSection.className = 'control-section v104-about';
         aboutSection.dataset.v104Group = 'about';
         aboutSection.innerHTML = `
         <div class="section-title">About this project</div>
         <p>LED Matrix Simulator · ${VERSION}</p>
-        <p>Open-source LED dot-matrix sign simulator.</p>
-        <p><a href="https://github.com/Zhou38551/LED-Matrix-Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-outline" id="v104-contact" type="button">Contact</button>
-            <button class="btn btn-outline" id="v104-reset" type="button">Reset all settings</button>
+        <p>Open‑source LED dot‑matrix sign simulator.</p>
+        <p><a href="https://github.com/Zhou38551/LED‑Matrix‑Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
+        <div style="margin‑top:12px;display:flex;gap:8px;flex‑wrap:wrap;">
+            <button class="btn btn‑outline" id="v104‑contact" type="button">Contact</button>
+            <button class="btn btn‑outline" id="v104‑reset" type="button">Reset all settings</button>
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
-
         aboutSection.querySelector('#v104-contact').addEventListener('click', () => {
             contactModal.classList.add('open');
         });
-
         let preferences = { ...defaults, ...loadPreferences() };
-
-        // 地区初始化：新用户默认uk，老用户读本地存储
         try {
             const savedRegion = localStorage.getItem(REGION_KEY);
             if (savedRegion && regionSelect && regionLanguage[savedRegion]) {
@@ -295,7 +270,6 @@
         }
         applyLanguage(currentRegionValue);
         renderTemplateList();
-
         const persistRegion = () => {
             if (!regionSelect) return;
             currentRegionValue = regionSelect.value;
@@ -304,8 +278,6 @@
             renderTemplateList();
         };
         regionSelect.addEventListener('change', persistRegion);
-
-        // 广州地铁：快车 / 本侧开门开关
         const expressCb = basicSec.querySelector('#v108-express');
         const doorsCb = basicSec.querySelector('#v108-doors');
         const applyMetroPrefs = () => {
@@ -329,15 +301,12 @@
         if (expressCb) expressCb.addEventListener('change', onMetroChange);
         if (doorsCb) doorsCb.addEventListener('change', onMetroChange);
         applyMetroPrefs();
-
-        // 供 main.js 在切换面板预设时调用：重置快车 / 开门状态
         window.__settingsResetMetroOnPresetChange = function () {
             preferences.express = false;
             preferences.doors = false;
             savePreferences(preferences);
             applyMetroPrefs();
         };
-
         const activateGroup = id => {
             groups.forEach(group => {
                 const active = group.id === id;
@@ -359,7 +328,6 @@
             tab.focus(); activateGroup(groups[nextIdx].id);
         });
         activateGroup('basic');
-
         let isOpen = false;
         const open = () => {
             modal.classList.add('open');
@@ -378,8 +346,6 @@
             isOpen = false;
             if (openButton) openButton.focus();
         };
-
-        // 事件委托：即使按钮节点被其它脚本替换，点击依然能打开设置
         const onDocClick = ev => {
             const target = ev.target;
             if (!target || !target.closest) return;
@@ -398,8 +364,6 @@
             else if (isOpen) close();
         };
         document.addEventListener('keydown', onKey);
-
-        // Renderer 包装：亮度、网格、灯珠边框、安全边距、录制帧率、导出格式
         const originalDraw = typeof Renderer !== 'undefined' ? Renderer.draw : null;
         if (originalDraw && !Renderer.__v105DrawWrapped) {
             Renderer.draw = function (...args) {
@@ -422,7 +386,6 @@
             };
             Renderer.__v105DrawWrapped = true;
         }
-
         const originalBuild = typeof Renderer !== 'undefined' ? Renderer.buildBitmap : null;
         if (originalBuild && !Renderer.__v105MarginWrapped) {
             Renderer.buildBitmap = function (...args) {
@@ -432,13 +395,11 @@
             };
             Renderer.__v105MarginWrapped = true;
         }
-
         if (typeof Renderer !== 'undefined' && Renderer.canvas && !Renderer.canvas.__v105CaptureWrapped) {
             const origCS = Renderer.canvas.captureStream.bind(Renderer.canvas);
             Renderer.canvas.captureStream = () => origCS(Number(preferences.frameRate) || 30);
             Renderer.canvas.__v105CaptureWrapped = true;
         }
-
         if (typeof Exporter !== 'undefined' && !Exporter.__v105ImageWrapped) {
             Exporter.saveImage = () => {
                 const fmt = preferences.exportFormat;
@@ -451,8 +412,6 @@
             };
             Exporter.__v105ImageWrapped = true;
         }
-
-        // 重置全部设置
         const reset = () => {
             if (!window.confirm('Reset all settings to their defaults?')) return;
             if (!window.confirm('This resets region and display preferences. Continue?')) return;
@@ -462,11 +421,9 @@
             currentRegionValue = 'uk';
             persistRegion();
             applyMetroPrefs();
-
             const btns = document.querySelectorAll('#sectionPanel .btn[data-cols]');
             const defBtn = Array.from(btns).find(b => b.dataset.cols === '320' && b.dataset.rows === '40');
             if (defBtn) defBtn.click();
-
             const dm = document.getElementById('displayMode');
             if (dm) { dm.value = 'scroll'; dm.dispatchEvent(new Event('change', { bubbles: true })); }
             const sp = document.getElementById('scrollSpeed');
@@ -478,8 +435,6 @@
             refresh();
         };
         aboutSection.querySelector('#v104-reset').addEventListener('click', reset);
-
-        // 版本号兜底：页脚与设置标题始终显示当前版本
         stampVersion();
         setTimeout(stampVersion, 350);
         setTimeout(stampVersion, 1200);
@@ -489,7 +444,6 @@
             const obs = new MutationObserver(() => stampVersion());
             obs.observe(footerEl, { childList: true, characterData: true, subtree: true });
         }
-
         window[CONTROLLER_KEY] = {
             destroy() {
                 document.removeEventListener('click', onDocClick);
@@ -498,7 +452,6 @@
             }
         };
     };
-
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();
 })();
