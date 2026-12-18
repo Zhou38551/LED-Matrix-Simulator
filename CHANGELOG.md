@@ -4,10 +4,14 @@
 
 ### 改动 | Changes
 
-- 优化设置弹窗布局，Contact 独立标签放置在 About 旁。
-  Optimize the settings modal layout, move Contact as a separate tab next to About.
-- 修复广州地铁预设点阵侵入快车、开门贴图固定区域的问题。
- Fix the bug that dot matrix overflows into express and door indicator fixed area in Guangzhou Metro preset.
+- 优化设置弹窗布局，将 Contact 独立标签页放置在 About 旁。
+  Optimize the settings modal layout and move Contact into a separate tab next to About.
+- 删除设置弹窗中的 Panel Size 区块，面板尺寸仍可在主界面调整。
+  Remove the Panel Size section from the settings modal; panel sizes remain adjustable from the main interface.
+- 修复广州地铁预设文字点阵侵入快车、开门标识固定区域的问题。
+  Fix the bug that dot matrix text overflows into express and door indicator fixed areas in Guangzhou Metro preset.
+- 修复截图、录屏导出时开门贴图、快车标识不显示的问题。
+  Fix missing door indicator and express mark in image and video export.
 
 ### v1.1.1‑beta
 
