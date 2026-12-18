@@ -1,5 +1,11 @@
 # 更新日志 | Changelog
 
+### v1.1.2-beta
+- 优化设置弹窗布局，Contact 独立标签放置在 About 旁。
+  Optimize the settings modal layout, move Contact as a separate tab next to About.
+- 修复广州地铁预设点阵侵入快车、开门贴图固定区域的问题。
+ Fix the bug that dot matrix overflows into express and door indicator fixed area in Guangzhou Metro preset.
+
 ### v1.1.1‑beta
 - 修复广州地铁预设文字越界，文字侵入固定标识区域
   Fix text overflow into fixed indicator area on Guangzhou Metro preset
