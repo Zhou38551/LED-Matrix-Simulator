@@ -195,7 +195,8 @@
         const closeButton = modal.querySelector('#btnCloseSettings');
         const groups = [
             { id: 'basic', label: 'Basic settings' },
-            { id: 'about', label: 'About' }
+            { id: 'about', label: 'About' },
+            { id: 'contact', label: 'Contact' }
         ];
         const groupSections = {};
         for (const group of groups) {
@@ -235,7 +236,7 @@
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
         regionSelect = basicSec.querySelector('#v104-region');
-        // about面板：Contact按钮 + Reset按钮并排
+        // about面板：只保留 Reset 按钮
         const aboutSection = document.createElement('section');
         aboutSection.className = 'control-section v104-about';
         aboutSection.dataset.v104Group = 'about';
@@ -245,17 +246,26 @@
         <p>Open-source LED dot-matrix sign simulator.</p>
         <p><a href="https://github.com/Zhou38551/LED-Matrix-Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-outline" id="v104-contact" type="button">Contact</button>
             <button class="btn btn-outline" id="v104-reset" type="button">Reset all settings</button>
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
-        const contactButton = aboutSection.querySelector('#v104-contact');
-        if (contactButton) {
-            contactButton.addEventListener('click', () => {
-                contactModal.classList.add('open');
-            });
-        }
+
+        // contact独立标签页
+        const contactSection = document.createElement('section');
+        contactSection.className = 'control-section v104-about';
+        contactSection.dataset.v104Group = 'contact';
+        contactSection.innerHTML = `
+        <div class="section-title">Contact / Feedback</div>
+        <p>Bug reports, preset requests and metro line suggestions are all welcome.</p>
+        <div class="v104-contact-list">
+            <div class="v104-contact-item"><strong>Zoho Mail</strong><a href="mailto:mddream38551@zohomail.cn">mddream38551@zohomail.cn</a></div>
+            <div class="v104-contact-item"><strong>Outlook</strong><a href="mailto:outlook_ADC01C9821A04CBC@outlook.com">outlook_ADC01C9821A04CBC@outlook.com</a></div>
+            <div class="v104-contact-item"><strong>QQ Feedback Group</strong><span>338342047</span></div>
+        </div>`;
+        content.appendChild(contactSection);
+        groupSections.contact = [contactSection];
+
         let preferences = { ...defaults, ...loadPreferences() };
         try {
             const savedRegion = localStorage.getItem(REGION_KEY);
