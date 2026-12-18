@@ -242,17 +242,20 @@
         aboutSection.innerHTML = `
         <div class="section-title">About this project</div>
         <p>LED Matrix Simulator · ${VERSION}</p>
-        <p>Open‑source LED dot‑matrix sign simulator.</p>
-        <p><a href="https://github.com/Zhou38551/LED‑Matrix‑Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
-        <div style="margin‑top:12px;display:flex;gap:8px;flex‑wrap:wrap;">
-            <button class="btn btn‑outline" id="v104‑contact" type="button">Contact</button>
-            <button class="btn btn‑outline" id="v104‑reset" type="button">Reset all settings</button>
+        <p>Open-source LED dot-matrix sign simulator.</p>
+        <p><a href="https://github.com/Zhou38551/LED-Matrix-Simulator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" id="v104-contact" type="button">Contact</button>
+            <button class="btn btn-outline" id="v104-reset" type="button">Reset all settings</button>
         </div>`;
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
-        aboutSection.querySelector('#v104-contact').addEventListener('click', () => {
-            contactModal.classList.add('open');
-        });
+        const contactButton = aboutSection.querySelector('#v104-contact');
+        if (contactButton) {
+            contactButton.addEventListener('click', () => {
+                contactModal.classList.add('open');
+            });
+        }
         let preferences = { ...defaults, ...loadPreferences() };
         try {
             const savedRegion = localStorage.getItem(REGION_KEY);
@@ -434,7 +437,10 @@
             if (th) { th.value = '0.5'; th.dispatchEvent(new Event('input', { bubbles: true })); }
             refresh();
         };
-        aboutSection.querySelector('#v104-reset').addEventListener('click', reset);
+        const resetButton = aboutSection.querySelector('#v104-reset');
+        if (resetButton) {
+            resetButton.addEventListener('click', reset);
+        }
         stampVersion();
         setTimeout(stampVersion, 350);
         setTimeout(stampVersion, 1200);
