@@ -1,9 +1,9 @@
-// settings.js — v1.1.2-beta (trimmed, work with v105-features.js)
+// settings.js — v1.2.0-beta (region pack compatible)
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
     const CONTROLLER_KEY = '__ledMatrixSettingsV104Controller';
-    const VERSION = 'v1.1.2-beta';
+    const VERSION = 'v1.2.0-beta';
     const FOOTER_TEXT = 'LED Matrix Simulator · ' + VERSION + ' · Open Source · Maintained by Zhou38551 & KultaLoisto763';
     const defaults = Object.freeze({
         brightness: 100,
@@ -66,6 +66,10 @@
       .v104-contact-item strong{min-width:150px;color:#d0d0e0;font-weight:600}
       .v104-contact-item a{color:#ff8c3a;word-break:break-all;text-decoration:none}
       .v104-contact-item a:hover{text-decoration:underline}
+      .v104-progress{width:100%;margin-top:12px}
+      .v104-progress-bar{height:8px;background:#2a2a44;border-radius:4px;overflow:hidden}
+      .v104-progress-fill{height:100%;width:0%;background:#ff8c3a;transition:width .2s}
+      .v104-progress-status{margin-top:8px;font-size:.8rem;color:#d0d0e0;min-height:1.2em}
       body.modal-open{overflow:hidden}
       @media(max-width:520px){.v104-box{padding:14px}.v104-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v104-tab{padding:8px 5px}.v104-contact-item strong{min-width:100%}}
     `;
@@ -79,6 +83,10 @@
     };
     let currentRegionValue = null;
     let contactModal = null;
+    let downloadModal = null;
+    let downloadStatusEl = null;
+    let downloadFillEl = null;
+
     // 广州地铁开关显隐：仅 192×16 广州预设显示
     function updateMetroOptionVisibility() {
         const wrap = document.querySelector('.v108-metro');
@@ -86,10 +94,17 @@
         const isGZ = typeof AppState !== 'undefined' && AppState.GRID_COLS === 192 && AppState.GRID_ROWS === 16;
         wrap.style.display = isGZ ? 'flex' : 'none';
     }
+
     function renderTemplateList() {
         const container = document.getElementById("templateList");
         if (!container || !currentRegionValue) return;
-        const list = regionTemplates[currentRegionValue] || [];
+
+        let list = [];
+        if (typeof TemplateManager !== 'undefined') {
+            list = TemplateManager.getTemplates();
+        }
+        if (!list || !list.length) list = regionTemplates[currentRegionValue] || [];
+
         container.innerHTML = "";
         list.forEach(text => {
             const item = document.createElement("div");
@@ -106,6 +121,7 @@
             container.appendChild(item);
         });
     }
+
     const applyLanguage = region => {
         const language = regionLanguage[region] || 'en';
         document.documentElement.lang = language;
@@ -120,6 +136,7 @@
                 : language === 'zh-TW' ? '⚙ 設定' : '⚙ 设置';
         }
     };
+
     // 页脚 / 设置标题版本号兜底
     const stampVersion = () => {
         const footer = document.getElementById('appVersion');
@@ -127,6 +144,66 @@
         const title = document.querySelector('#settingModal #settingTitle');
         if (title && title.textContent.indexOf(VERSION) === -1) title.textContent = 'Settings · ' + VERSION;
     };
+
+    function ensureDownloadModal() {
+        if (downloadModal) return;
+        downloadModal = document.createElement('div');
+        downloadModal.id = 'regionDownloadModal';
+        downloadModal.className = 'v104-submodal';
+        downloadModal.setAttribute('role', 'dialog');
+        downloadModal.setAttribute('aria-modal', 'true');
+        downloadModal.setAttribute('aria-label', 'Download region pack');
+        downloadModal.innerHTML = `
+<div class="v104-box">
+    <div class="v104-heading">
+        <h2 id="regionDownloadTitle">Region Pack</h2>
+        <button class="modal-close" type="button" data-close-download aria-label="Close">×</button>
+    </div>
+    <div class="v104-progress">
+        <div class="v104-progress-bar"><div class="v104-progress-fill"></div></div>
+        <div class="v104-progress-status"></div>
+    </div>
+    <div class="v104-actions">
+        <button class="btn btn-outline" type="button" data-close-download>Close</button>
+    </div>
+</div>`;
+        document.body.appendChild(downloadModal);
+        downloadStatusEl = downloadModal.querySelector('.v104-progress-status');
+        downloadFillEl = downloadModal.querySelector('.v104-progress-fill');
+        downloadModal.querySelectorAll('[data-close-download]').forEach(b => {
+            b.addEventListener('click', () => downloadModal.classList.remove('open'));
+        });
+        downloadModal.addEventListener('click', ev => {
+            if (ev.target === downloadModal) downloadModal.classList.remove('open');
+        });
+    }
+
+    function openDownloadModal(regionId) {
+        ensureDownloadModal();
+        const title = downloadModal.querySelector('#regionDownloadTitle');
+        if (title) title.textContent = regionId;
+        if (downloadFillEl) downloadFillEl.style.width = '0%';
+        if (downloadStatusEl) downloadStatusEl.textContent = '';
+        downloadModal.classList.add('open');
+    }
+
+    function updateDownloadProgress(state) {
+        if (!downloadModal || !downloadModal.classList.contains('open')) return;
+        if (downloadFillEl) {
+            const p = state.progress || 0;
+            downloadFillEl.style.width = p + '%';
+        }
+        if (downloadStatusEl) {
+            const label = I18nManager ? I18nManager.t('region.download.' + state.state) : state.state;
+            const source = state.source ? ` · ${state.source}` : '';
+            downloadStatusEl.textContent = `${label}${source}${state.message ? ' — ' + state.message : ''}`;
+        }
+    }
+
+    function closeDownloadModal() {
+        if (downloadModal) downloadModal.classList.remove('open');
+    }
+
     const init = () => {
         if (window[CONTROLLER_KEY]) window[CONTROLLER_KEY].destroy();
         const openButton = document.getElementById('btnSettings') || document.getElementById('btnOpenSettings');
@@ -155,6 +232,7 @@
 </div>`;
         if (oldModalParent) oldModal.replaceWith(modal);
         else document.body.appendChild(modal);
+
         // Contact独立弹窗
         const oldContact = document.getElementById('contactModal');
         if (oldContact) oldContact.remove();
@@ -186,10 +264,12 @@
         const closeContact = () => contactModal.classList.remove('open');
         contactModal.querySelectorAll('.btn-close-contact').forEach(b => b.addEventListener('click', closeContact));
         contactModal.addEventListener('click', ev => { if (ev.target === contactModal) closeContact(); });
+
         const style = document.createElement('style');
         style.id = 'settings-v105-style';
         style.textContent = styleText;
         document.head.appendChild(style);
+
         const content = modal.querySelector('.v104-content');
         const tabs = modal.querySelector('.v104-tabs');
         const closeButton = modal.querySelector('#btnCloseSettings');
@@ -207,6 +287,7 @@
             tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
             tabs.appendChild(tab);
         }
+
         // basic面板
         const basicSec = document.createElement('section');
         basicSec.className = 'control-section';
@@ -236,6 +317,7 @@
         content.appendChild(basicSec);
         groupSections.basic.push(basicSec);
         regionSelect = basicSec.querySelector('#v104-region');
+
         // about面板：只保留 Reset 按钮
         const aboutSection = document.createElement('section');
         aboutSection.className = 'control-section v104-about';
@@ -266,30 +348,75 @@
         groupSections.contact = [contactSection];
 
         let preferences = { ...defaults, ...loadPreferences() };
-        try {
-            const savedRegion = localStorage.getItem(REGION_KEY);
-            if (savedRegion && regionSelect && regionLanguage[savedRegion]) {
-                regionSelect.value = savedRegion;
-                currentRegionValue = savedRegion;
-            } else {
-                regionSelect.value = 'uk';
-                currentRegionValue = 'uk';
-                localStorage.setItem(REGION_KEY, 'uk');
-            }
-        } catch (_) {
-            regionSelect.value = 'uk';
-            currentRegionValue = 'uk';
+
+        // 初始地区：已安装则沿用本地偏好；未安装则回退内置 UK。
+        let savedRegion = null;
+        try { savedRegion = localStorage.getItem(REGION_KEY); } catch (_) {}
+        if (!savedRegion || !regionLanguage[savedRegion]) savedRegion = 'uk';
+        if (typeof RegionManager !== 'undefined' && !RegionManager.isInstalled(savedRegion)) {
+            savedRegion = 'uk';
         }
+        regionSelect.value = savedRegion;
+        currentRegionValue = savedRegion;
+
         applyLanguage(currentRegionValue);
         renderTemplateList();
+
         const persistRegion = () => {
             if (!regionSelect) return;
             currentRegionValue = regionSelect.value;
             try { localStorage.setItem(REGION_KEY, currentRegionValue); } catch (_) {}
             applyLanguage(currentRegionValue);
             renderTemplateList();
+            updateMetroOptionVisibility();
         };
-        regionSelect.addEventListener('change', persistRegion);
+
+        const onRegionChange = async () => {
+            const targetId = regionSelect.value;
+
+            if (typeof RegionManager === 'undefined') {
+                persistRegion();
+                return;
+            }
+
+            // 已安装：直接切换
+            if (RegionManager.isInstalled(targetId)) {
+                try {
+                    await RegionManager.switchRegion(targetId);
+                    persistRegion();
+                } catch (e) {
+                    console.warn('[Region] 切换失败:', e);
+                    regionSelect.value = currentRegionValue;
+                }
+                return;
+            }
+
+            // 未安装：确认后下载，依次尝试 GitHub / Codeberg / Gitee
+            const confirmMsg = I18nManager
+                ? I18nManager.t('region.download.confirm')
+                : '未安装该地区资源包，是否立即下载？';
+            if (!confirm(confirmMsg)) {
+                regionSelect.value = currentRegionValue;
+                return;
+            }
+
+            openDownloadModal(targetId);
+            try {
+                await RegionManager.downloadRegion(targetId, updateDownloadProgress);
+                await RegionManager.switchRegion(targetId);
+                closeDownloadModal();
+                persistRegion();
+                alert('地区资源包下载完成，已自动切换。');
+            } catch (e) {
+                console.error('[Region] 下载失败:', e);
+                closeDownloadModal();
+                alert('下载失败，请检查网络后重试。\n所有下载源均无响应。');
+                regionSelect.value = currentRegionValue;
+            }
+        };
+
+        regionSelect.addEventListener('change', onRegionChange);
+
         const expressCb = basicSec.querySelector('#v108-express');
         const doorsCb = basicSec.querySelector('#v108-doors');
         const applyMetroPrefs = () => {
@@ -313,12 +440,14 @@
         if (expressCb) expressCb.addEventListener('change', onMetroChange);
         if (doorsCb) doorsCb.addEventListener('change', onMetroChange);
         applyMetroPrefs();
+
         window.__settingsResetMetroOnPresetChange = function () {
             preferences.express = false;
             preferences.doors = false;
             savePreferences(preferences);
             applyMetroPrefs();
         };
+
         const activateGroup = id => {
             groups.forEach(group => {
                 const active = group.id === id;
@@ -340,6 +469,7 @@
             tab.focus(); activateGroup(groups[nextIdx].id);
         });
         activateGroup('basic');
+
         let isOpen = false;
         const open = () => {
             modal.classList.add('open');
@@ -373,9 +503,11 @@
         const onKey = ev => {
             if (ev.key !== 'Escape') return;
             if (contactModal.classList.contains('open')) contactModal.classList.remove('open');
+            else if (downloadModal && downloadModal.classList.contains('open')) downloadModal.classList.remove('open');
             else if (isOpen) close();
         };
         document.addEventListener('keydown', onKey);
+
         const originalDraw = typeof Renderer !== 'undefined' ? Renderer.draw : null;
         if (originalDraw && !Renderer.__v105DrawWrapped) {
             Renderer.draw = function (...args) {
@@ -424,6 +556,7 @@
             };
             Exporter.__v105ImageWrapped = true;
         }
+
         const reset = () => {
             if (!window.confirm('Reset all settings to their defaults?')) return;
             if (!window.confirm('This resets region and display preferences. Continue?')) return;
@@ -450,6 +583,7 @@
         if (resetButton) {
             resetButton.addEventListener('click', reset);
         }
+
         stampVersion();
         setTimeout(stampVersion, 350);
         setTimeout(stampVersion, 1200);
@@ -459,6 +593,7 @@
             const obs = new MutationObserver(() => stampVersion());
             obs.observe(footerEl, { childList: true, characterData: true, subtree: true });
         }
+
         window[CONTROLLER_KEY] = {
             destroy() {
                 document.removeEventListener('click', onDocClick);
@@ -467,6 +602,7 @@
             }
         };
     };
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();
 })();
