@@ -1,0 +1,9 @@
+{
+  "id": "uk",
+  "name": "United Kingdom",
+  "version": "1.2.0-beta",
+  "language": "en",
+  "gridCols": 320,
+  "gridRows": 40,
+  "defaultMode": "scroll"
+}
