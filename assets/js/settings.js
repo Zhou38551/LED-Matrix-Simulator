@@ -1,4 +1,4 @@
-// settings.js — v1.2.0-beta (region pack compatible)
+// settings.js — v1.2.0-beta (fix panel size position)
 (() => {
     const STORAGE_KEY = 'ledMatrixSettingsV104';
     const REGION_KEY = 'ledMatrixRegion';
@@ -66,10 +66,6 @@
       .v104-contact-item strong{min-width:150px;color:#d0d0e0;font-weight:600}
       .v104-contact-item a{color:#ff8c3a;word-break:break-all;text-decoration:none}
       .v104-contact-item a:hover{text-decoration:underline}
-      .v104-progress{width:100%;margin-top:12px}
-      .v104-progress-bar{height:8px;background:#2a2a44;border-radius:4px;overflow:hidden}
-      .v104-progress-fill{height:100%;width:0%;background:#ff8c3a;transition:width .2s}
-      .v104-progress-status{margin-top:8px;font-size:.8rem;color:#d0d0e0;min-height:1.2em}
       body.modal-open{overflow:hidden}
       @media(max-width:520px){.v104-box{padding:14px}.v104-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.v104-tab{padding:8px 5px}.v104-contact-item strong{min-width:100%}}
     `;
@@ -83,11 +79,7 @@
     };
     let currentRegionValue = null;
     let contactModal = null;
-    let downloadModal = null;
-    let downloadStatusEl = null;
-    let downloadFillEl = null;
 
-    // 广州地铁开关显隐：仅 192×16 广州预设显示
     function updateMetroOptionVisibility() {
         const wrap = document.querySelector('.v108-metro');
         if (!wrap) return;
@@ -98,13 +90,11 @@
     function renderTemplateList() {
         const container = document.getElementById("templateList");
         if (!container || !currentRegionValue) return;
-
-        let list = [];
+        let list = regionTemplates[currentRegionValue] || [];
         if (typeof TemplateManager !== 'undefined') {
-            list = TemplateManager.getTemplates();
+            const remote = TemplateManager.getTemplates();
+            if (remote && remote.length) list = remote;
         }
-        if (!list || !list.length) list = regionTemplates[currentRegionValue] || [];
-
         container.innerHTML = "";
         list.forEach(text => {
             const item = document.createElement("div");
@@ -137,7 +127,6 @@
         }
     };
 
-    // 页脚 / 设置标题版本号兜底
     const stampVersion = () => {
         const footer = document.getElementById('appVersion');
         if (footer && footer.textContent.indexOf(VERSION) === -1) footer.textContent = FOOTER_TEXT;
@@ -145,63 +134,13 @@
         if (title && title.textContent.indexOf(VERSION) === -1) title.textContent = 'Settings · ' + VERSION;
     };
 
-    function ensureDownloadModal() {
-        if (downloadModal) return;
-        downloadModal = document.createElement('div');
-        downloadModal.id = 'regionDownloadModal';
-        downloadModal.className = 'v104-submodal';
-        downloadModal.setAttribute('role', 'dialog');
-        downloadModal.setAttribute('aria-modal', 'true');
-        downloadModal.setAttribute('aria-label', 'Download region pack');
-        downloadModal.innerHTML = `
-<div class="v104-box">
-    <div class="v104-heading">
-        <h2 id="regionDownloadTitle">Region Pack</h2>
-        <button class="modal-close" type="button" data-close-download aria-label="Close">×</button>
-    </div>
-    <div class="v104-progress">
-        <div class="v104-progress-bar"><div class="v104-progress-fill"></div></div>
-        <div class="v104-progress-status"></div>
-    </div>
-    <div class="v104-actions">
-        <button class="btn btn-outline" type="button" data-close-download>Close</button>
-    </div>
-</div>`;
-        document.body.appendChild(downloadModal);
-        downloadStatusEl = downloadModal.querySelector('.v104-progress-status');
-        downloadFillEl = downloadModal.querySelector('.v104-progress-fill');
-        downloadModal.querySelectorAll('[data-close-download]').forEach(b => {
-            b.addEventListener('click', () => downloadModal.classList.remove('open'));
-        });
-        downloadModal.addEventListener('click', ev => {
-            if (ev.target === downloadModal) downloadModal.classList.remove('open');
-        });
-    }
-
-    function openDownloadModal(regionId) {
-        ensureDownloadModal();
-        const title = downloadModal.querySelector('#regionDownloadTitle');
-        if (title) title.textContent = regionId;
-        if (downloadFillEl) downloadFillEl.style.width = '0%';
-        if (downloadStatusEl) downloadStatusEl.textContent = '';
-        downloadModal.classList.add('open');
-    }
-
-    function updateDownloadProgress(state) {
-        if (!downloadModal || !downloadModal.classList.contains('open')) return;
-        if (downloadFillEl) {
-            const p = state.progress || 0;
-            downloadFillEl.style.width = p + '%';
+    function showRegionDownload(regionId) {
+        const msg = `正在下载 ${regionId} 地区资源包...\n下载完成后自动切换。`;
+        if (typeof UI !== 'undefined' && UI.showToast) {
+            UI.showToast(msg);
+        } else {
+            console.log('[Region]', msg);
         }
-        if (downloadStatusEl) {
-            const label = I18nManager ? I18nManager.t('region.download.' + state.state) : state.state;
-            const source = state.source ? ` · ${state.source}` : '';
-            downloadStatusEl.textContent = `${label}${source}${state.message ? ' — ' + state.message : ''}`;
-        }
-    }
-
-    function closeDownloadModal() {
-        if (downloadModal) downloadModal.classList.remove('open');
     }
 
     const init = () => {
@@ -233,7 +172,6 @@
         if (oldModalParent) oldModal.replaceWith(modal);
         else document.body.appendChild(modal);
 
-        // Contact独立弹窗
         const oldContact = document.getElementById('contactModal');
         if (oldContact) oldContact.remove();
         contactModal = document.createElement('div');
@@ -273,22 +211,28 @@
         const content = modal.querySelector('.v104-content');
         const tabs = modal.querySelector('.v104-tabs');
         const closeButton = modal.querySelector('#btnCloseSettings');
+
         const groups = [
             { id: 'basic', label: 'Basic settings' },
             { id: 'about', label: 'About' },
             { id: 'contact', label: 'Contact' }
         ];
         const groupSections = {};
-        for (const group of groups) {
+
+        groups.forEach(group => {
             groupSections[group.id] = [];
             const tab = document.createElement('button');
-            tab.type = 'button'; tab.className = 'v104-tab'; tab.role = 'tab';
-            tab.id = `v104-tab-${group.id}`; tab.dataset.group = group.id; tab.textContent = group.label;
+            tab.type = 'button';
+            tab.className = 'v104-tab';
+            tab.role = 'tab';
+            tab.id = `v104-tab-${group.id}`;
+            tab.dataset.group = group.id;
+            tab.textContent = group.label;
             tab.setAttribute('aria-controls', `v104-panel-${group.id}`);
             tabs.appendChild(tab);
-        }
+        });
 
-        // basic面板
+        // ===== Basic 面板 =====
         const basicSec = document.createElement('section');
         basicSec.className = 'control-section';
         basicSec.dataset.v104Group = 'basic';
@@ -318,7 +262,22 @@
         groupSections.basic.push(basicSec);
         regionSelect = basicSec.querySelector('#v104-region');
 
-        // about面板：只保留 Reset 按钮
+        // ========== 修复：Panel Size 固定放入 Basic 标签页 ==========
+        const pagePanel = document.getElementById('sectionPanel');
+        if (pagePanel) {
+            pagePanel.style.display = '';
+            basicSec.appendChild(pagePanel);
+            // 守卫：防止外部脚本把它移走
+            const panelGuard = new MutationObserver(() => {
+                if (pagePanel.parentNode !== basicSec) {
+                    basicSec.appendChild(pagePanel);
+                }
+            });
+            panelGuard.observe(content, { childList: true, subtree: true });
+        }
+        // ======================================================
+
+        // About 面板
         const aboutSection = document.createElement('section');
         aboutSection.className = 'control-section v104-about';
         aboutSection.dataset.v104Group = 'about';
@@ -333,6 +292,7 @@
         content.appendChild(aboutSection);
         groupSections.about = [aboutSection];
 
+        // Contact 面板
         const contactSection = document.createElement('section');
         contactSection.className = 'control-section v104-about';
         contactSection.dataset.v104Group = 'contact';
@@ -349,15 +309,20 @@
 
         let preferences = { ...defaults, ...loadPreferences() };
 
-        // 初始地区：已安装则沿用本地偏好；未安装则回退内置 UK。
-        let savedRegion = null;
-        try { savedRegion = localStorage.getItem(REGION_KEY); } catch (_) {}
-        if (!savedRegion || !regionLanguage[savedRegion]) savedRegion = 'uk';
-        if (typeof RegionManager !== 'undefined' && !RegionManager.isInstalled(savedRegion)) {
-            savedRegion = 'uk';
+        try {
+            const savedRegion = localStorage.getItem(REGION_KEY);
+            if (savedRegion && regionSelect && regionLanguage[savedRegion]) {
+                regionSelect.value = savedRegion;
+                currentRegionValue = savedRegion;
+            } else {
+                regionSelect.value = 'uk';
+                currentRegionValue = 'uk';
+                localStorage.setItem(REGION_KEY, 'uk');
+            }
+        } catch (_) {
+            regionSelect.value = 'uk';
+            currentRegionValue = 'uk';
         }
-        regionSelect.value = savedRegion;
-        currentRegionValue = savedRegion;
 
         applyLanguage(currentRegionValue);
         renderTemplateList();
@@ -373,13 +338,11 @@
 
         const onRegionChange = async () => {
             const targetId = regionSelect.value;
-
-            if (typeof RegionManager === 'undefined') {
+            const hasRegionManager = typeof RegionManager !== 'undefined';
+            if (!hasRegionManager) {
                 persistRegion();
                 return;
             }
-
-            // 已安装：直接切换
             if (RegionManager.isInstalled(targetId)) {
                 try {
                     await RegionManager.switchRegion(targetId);
@@ -390,26 +353,21 @@
                 }
                 return;
             }
-
-            // 未安装：确认后下载，依次尝试 GitHub / Codeberg / Gitee
-            const confirmMsg = I18nManager
-                ? I18nManager.t('region.download.confirm')
-                : '未安装该地区资源包，是否立即下载？';
+            const confirmMsg = `未安装「${targetId}」地区资源包，是否立即下载？\n下载将使用 GitHub / Codeberg / Gitee 依次尝试。`;
             if (!confirm(confirmMsg)) {
                 regionSelect.value = currentRegionValue;
                 return;
             }
-
-            openDownloadModal(targetId);
+            showRegionDownload(targetId);
             try {
-                await RegionManager.downloadRegion(targetId, updateDownloadProgress);
+                await RegionManager.downloadRegion(targetId, (state) => {
+                    console.log('[Region]', state.state, state.source || '', state.progress + '%');
+                });
                 await RegionManager.switchRegion(targetId);
-                closeDownloadModal();
                 persistRegion();
                 alert('地区资源包下载完成，已自动切换。');
             } catch (e) {
                 console.error('[Region] 下载失败:', e);
-                closeDownloadModal();
                 alert('下载失败，请检查网络后重试。\n所有下载源均无响应。');
                 regionSelect.value = currentRegionValue;
             }
@@ -419,6 +377,7 @@
 
         const expressCb = basicSec.querySelector('#v108-express');
         const doorsCb = basicSec.querySelector('#v108-doors');
+
         const applyMetroPrefs = () => {
             if (typeof AppState !== 'undefined') {
                 AppState.expressMode = !!preferences.express;
@@ -429,7 +388,9 @@
             if (typeof Renderer !== 'undefined' && Renderer.syncDoorOverlay) Renderer.syncDoorOverlay();
             updateMetroOptionVisibility();
         };
+
         const refresh = () => { if (typeof Renderer !== 'undefined') Renderer.refresh(); };
+
         const onMetroChange = () => {
             preferences.express = expressCb ? expressCb.checked : false;
             preferences.doors = doorsCb ? doorsCb.checked : false;
@@ -437,6 +398,7 @@
             applyMetroPrefs();
             refresh();
         };
+
         if (expressCb) expressCb.addEventListener('change', onMetroChange);
         if (doorsCb) doorsCb.addEventListener('change', onMetroChange);
         applyMetroPrefs();
@@ -452,25 +414,31 @@
             groups.forEach(group => {
                 const active = group.id === id;
                 const tab = tabs.querySelector(`[data-group="${group.id}"]`);
-                tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
+                tab.setAttribute('aria-selected', String(active));
+                tab.tabIndex = active ? 0 : -1;
                 groupSections[group.id].forEach(sec => { sec.hidden = !active; });
             });
         };
+
         tabs.addEventListener('click', ev => {
             const tab = ev.target.closest('[data-group]');
             if (tab) activateGroup(tab.dataset.group);
         });
+
         tabs.addEventListener('keydown', ev => {
             if (!['ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
             ev.preventDefault();
             const idx = groups.findIndex(g => tabs.querySelector(`[data-group="${g.id}"]`) === document.activeElement);
             const nextIdx = (idx + (ev.key === 'ArrowRight' ? 1 : -1) + groups.length) % groups.length;
             const tab = tabs.querySelector(`[data-group="${groups[nextIdx].id}"]`);
-            tab.focus(); activateGroup(groups[nextIdx].id);
+            tab.focus();
+            activateGroup(groups[nextIdx].id);
         });
+
         activateGroup('basic');
 
         let isOpen = false;
+
         const open = () => {
             modal.classList.add('open');
             modal.setAttribute('aria-hidden', 'false');
@@ -481,6 +449,7 @@
             const firstTab = tabs.querySelector('[data-group="basic"]');
             if (firstTab) firstTab.focus();
         };
+
         const close = () => {
             modal.classList.remove('open');
             modal.setAttribute('aria-hidden', 'true');
@@ -488,6 +457,7 @@
             isOpen = false;
             if (openButton) openButton.focus();
         };
+
         const onDocClick = ev => {
             const target = ev.target;
             if (!target || !target.closest) return;
@@ -496,14 +466,15 @@
                 open();
             }
         };
+
         document.addEventListener('click', onDocClick);
         closeButton.addEventListener('click', close);
         modal.querySelector('#btnCancelSettings').addEventListener('click', close);
         modal.addEventListener('click', ev => { if (ev.target === modal) close(); });
+
         const onKey = ev => {
             if (ev.key !== 'Escape') return;
             if (contactModal.classList.contains('open')) contactModal.classList.remove('open');
-            else if (downloadModal && downloadModal.classList.contains('open')) downloadModal.classList.remove('open');
             else if (isOpen) close();
         };
         document.addEventListener('keydown', onKey);
@@ -530,6 +501,7 @@
             };
             Renderer.__v105DrawWrapped = true;
         }
+
         const originalBuild = typeof Renderer !== 'undefined' ? Renderer.buildBitmap : null;
         if (originalBuild && !Renderer.__v105MarginWrapped) {
             Renderer.buildBitmap = function (...args) {
@@ -539,11 +511,13 @@
             };
             Renderer.__v105MarginWrapped = true;
         }
+
         if (typeof Renderer !== 'undefined' && Renderer.canvas && !Renderer.canvas.__v105CaptureWrapped) {
             const origCS = Renderer.canvas.captureStream.bind(Renderer.canvas);
             Renderer.canvas.captureStream = () => origCS(Number(preferences.frameRate) || 30);
             Renderer.canvas.__v105CaptureWrapped = true;
         }
+
         if (typeof Exporter !== 'undefined' && !Exporter.__v105ImageWrapped) {
             Exporter.saveImage = () => {
                 const fmt = preferences.exportFormat;
@@ -579,14 +553,14 @@
             if (th) { th.value = '0.5'; th.dispatchEvent(new Event('input', { bubbles: true })); }
             refresh();
         };
+
         const resetButton = aboutSection.querySelector('#v104-reset');
-        if (resetButton) {
-            resetButton.addEventListener('click', reset);
-        }
+        if (resetButton) resetButton.addEventListener('click', reset);
 
         stampVersion();
         setTimeout(stampVersion, 350);
         setTimeout(stampVersion, 1200);
+
         const footerEl = document.getElementById('appVersion');
         if (footerEl && !footerEl.__v111VersionWatched) {
             footerEl.__v111VersionWatched = true;
