@@ -3,7 +3,6 @@
 (function () {
     const EOCD_SIGNATURE = 0x06054b50;
     const CENTRAL_SIGNATURE = 0x02014b50;
-    const LOCAL_SIGNATURE = 0x04034b50;
 
     function readUint16(view, offset) {
         return view.getUint16(offset, true);
@@ -42,7 +41,6 @@
         const eocdOffset = findEndOfCentralDirectory(buffer);
 
         const totalEntries = readUint16(view, eocdOffset + 10);
-        const centralDirectorySize = readUint32(view, eocdOffset + 12);
         const centralDirectoryOffset = readUint32(view, eocdOffset + 16);
 
         let offset = centralDirectoryOffset;
@@ -55,7 +53,6 @@
 
             const method = readUint16(view, offset + 10);
             const compressedSize = readUint32(view, offset + 20);
-            const uncompressedSize = readUint32(view, offset + 24);
             const fileNameLength = readUint16(view, offset + 28);
             const extraLength = readUint16(view, offset + 30);
             const commentLength = readUint16(view, offset + 32);
@@ -73,9 +70,7 @@
             files.push({
                 name: fileName.replace(/\\/g, '/'),
                 method,
-                compressedBytes,
-                compressedSize,
-                uncompressedSize
+                compressedBytes
             });
 
             offset += 46 + fileNameLength + extraLength + commentLength;
