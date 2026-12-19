@@ -723,6 +723,13 @@ document.addEventListener('DOMContentLoaded', () => {
     Renderer.loadDoorImage();
     Renderer.refresh();
 
+    // v1.2.0-beta 地区系统初始化；失败时回退内置 UK，不影响原有渲染。
+    if (typeof RegionManager !== 'undefined') {
+        RegionManager.init().catch(err => {
+            console.warn('[Region] 初始化失败，使用内置默认配置:', err);
+        });
+    }
+
     if (typeof Settings !== 'undefined' && Settings.init) {
         Settings.init();
     }
