@@ -7,12 +7,12 @@
     let statusEl = null;
     let sourceEl = null;
     let sizeEl = null;
+    let speedEl = null;
     let cancelButton = null;
     let retryButton = null;
     let closeButton = null;
     let currentCancel = null;
     let currentRetry = null;
-    let currentRegionId = null;
 
     const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 
@@ -48,6 +48,7 @@
                         <div class="region-status" data-region-status>Preparing</div>
                         <div class="region-source" data-region-source></div>
                         <div class="region-size" data-region-size></div>
+                        <div class="region-speed" data-region-speed></div>
                     </div>
                 </div>
 
@@ -64,6 +65,7 @@
         statusEl = modal.querySelector('[data-region-status]');
         sourceEl = modal.querySelector('[data-region-source]');
         sizeEl = modal.querySelector('[data-region-size]');
+        speedEl = modal.querySelector('[data-region-speed]');
         cancelButton = modal.querySelector('[data-region-cancel]');
         retryButton = modal.querySelector('[data-region-retry]');
         closeButton = modal.querySelector('[data-region-close]');
@@ -87,7 +89,7 @@
     }
 
     function formatBytes(bytes) {
-        if (!bytes) return '';
+        if (!bytes) return '0 B';
         const units = ['B', 'KB', 'MB', 'GB'];
         let value = bytes;
         let index = 0;
@@ -118,11 +120,14 @@
         if (!sizeEl) return;
         if (total) {
             sizeEl.textContent = formatBytes(received) + ' / ' + formatBytes(total);
-        } else if (received) {
-            sizeEl.textContent = formatBytes(received);
         } else {
-            sizeEl.textContent = '';
+            sizeEl.textContent = formatBytes(received);
         }
+    }
+
+    function setSpeed(speed) {
+        if (!speedEl) return;
+        speedEl.textContent = speed ? formatBytes(speed) + '/s' : '';
     }
 
     function setRetryVisible(visible) {
@@ -132,17 +137,17 @@
 
     function open(options) {
         ensureModal();
-        currentRegionId = options.regionId || '';
         currentCancel = options.onCancel || null;
         currentRetry = options.onRetry || null;
 
         const title = modal.querySelector('#regionDownloadTitle');
-        if (title) title.textContent = options.title || currentRegionId || 'Region Pack';
+        if (title) title.textContent = options.title || options.regionId || 'Region Pack';
 
         setProgress(0);
         setStatus(options.initialStatus || 'Preparing');
         setSource('');
         setSize(0, 0);
+        setSpeed(0);
         setRetryVisible(false);
 
         modal.classList.add('open');
@@ -158,6 +163,7 @@
         if (typeof state.received === 'number' || typeof state.total === 'number') {
             setSize(state.received, state.total);
         }
+        if (typeof state.speed === 'number') setSpeed(state.speed);
     }
 
     function fail(message, retryHandler) {
@@ -170,7 +176,6 @@
         if (modal) modal.classList.remove('open');
         currentCancel = null;
         currentRetry = null;
-        currentRegionId = null;
     }
 
     window.RegionDownloadUI = {
