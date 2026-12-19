@@ -115,6 +115,88 @@ input[type="file"] { padding: 4px; font-size: 0.75rem; cursor: pointer; }
     body { padding: 12px; }
     .header-actions > #btnSettings { top: -2px; right: 0; }
     .header h1 { padding: 0 84px; font-size: 1.05rem; }
+    /* v1.2.0-beta region download dialog */
+.region-download-box {
+    width: min(420px, 100%);
+}
+
+.region-download-body {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 10px 0 16px;
+}
+
+.region-ring-wrap {
+    position: relative;
+    flex: 0 0 auto;
+    width: 148px;
+    height: 148px;
+}
+
+.region-ring {
+    transform: rotate(-90deg);
+}
+
+.region-ring-bg {
+    fill: none;
+    stroke: #2a2a44;
+    stroke-width: 10;
+}
+
+.region-ring-fg {
+    fill: none;
+    stroke: #ff8c3a;
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset .2s ease;
+}
+
+.region-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.region-percent {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #e8e8f0;
+}
+
+.region-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.region-status {
+    font-size: .95rem;
+    color: #e8e8f0;
+    margin-bottom: 8px;
+}
+
+.region-source,
+.region-size,
+.region-speed {
+    font-size: .8rem;
+    color: #999;
+    word-break: break-all;
+    margin-top: 3px;
+}
+
+.region-download-actions {
+    margin-top: 8px;
+}
+
+@media (max-width: 520px) {
+    .region-download-body {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
     .header .subtitle { padding: 0 8px; }
     .setting-box { padding: 20px; }
 }
