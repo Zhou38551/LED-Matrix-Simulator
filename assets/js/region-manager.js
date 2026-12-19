@@ -1,5 +1,5 @@
 // region-manager.js — v1.2.0-beta
-// 地区包管理器：远程清单、多镜像依次尝试、超时切换、下载进度、SHA-256 校验、本地安装与切换。
+// 地区包管理器：远程清单、多镜像依次尝试、超时切换、下载进度、速度、SHA-256 校验、ZIP 解压、本地安装与切换。
 (function () {
     const TIMEOUT_MS = 30000;
     const BUILTIN_REGION = 'uk';
@@ -10,14 +10,13 @@
     let remoteManifest = null;
     let installedRegions = {};
 
-    // 内置兜底清单：远程清单不可用时使用，保证 UK 离线可用。
     const FALLBACK_MANIFEST = {
         schemaVersion: 1,
         version: '1.2.0-beta',
         remoteManifestUrl: {
             github: 'https://raw.githubusercontent.com/zhou38551/LED-Matrix-Simulator-i18n/main/manifest.json',
             codeberg: 'https://codeberg.org/zhou38551/LED-Matrix-Simulator-i18n/raw/branch/main/manifest.json',
-            gitee: 'https://gitee.com/zhou38551/LED-Matrix-Simulator-i18n/raw/main/manifest.json'
+            gitee: 'https://gitee.com/zhou38551/led-matrix-simulator-i18n/raw/main/manifest.json'
         },
         regions: {
             uk: {
@@ -34,7 +33,14 @@
             const res = await fetch(MANIFEST_PATH, { cache: 'no-store' });
             if (!res.ok) throw new Error('Manifest HTTP ' + res.status);
             const json = await res.json();
-            return { ...FALLBACK_MANIFEST, ...json, regions: { ...FALLBACK_MANIFEST.regions, ...(json.regions || {}) } };
+            return {
+                ...FALLBACK_MANIFEST,
+                ...json,
+                regions: {
+                    ...FALLBACK_MANIFEST.regions,
+                    ...(json.regions || {})
+                }
+            };
         } catch (e) {
             console.warn('[RegionManager] Built-in manifest unavailable, using fallback:', e);
             return FALLBACK_MANIFEST;
@@ -48,19 +54,32 @@
         for (const provider of MIRROR_ORDER) {
             const url = urls[provider];
             if (!url) continue;
+
             try {
                 const controller = new AbortController();
                 const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-                const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+                const res = await fetch(url, {
+                    signal: controller.signal,
+                    cache: 'no-store'
+                });
                 clearTimeout(timer);
+
                 if (res.ok) {
                     remoteManifest = await res.json();
-                    return { ...builtin, ...remoteManifest, regions: { ...builtin.regions, ...(remoteManifest.regions || {}) } };
+                    return {
+                        ...builtin,
+                        ...remoteManifest,
+                        regions: {
+                            ...builtin.regions,
+                            ...(remoteManifest.regions || {})
+                        }
+                    };
                 }
             } catch (e) {
                 console.warn('[RegionManager] Manifest mirror failed:', provider, e.message);
             }
         }
+
         return builtin;
     }
 
@@ -81,7 +100,9 @@
             let metro = {};
             try {
                 metro = await fetch(`${base}/metro/uk-default.json`).then(r => r.json());
-            } catch (_) { metro = {}; }
+            } catch (_) {
+                metro = {};
+            }
 
             return {
                 id: regionId,
@@ -102,16 +123,22 @@
         if (typeof StorageManager !== 'undefined') {
             list = await StorageManager.listRegions();
         }
+
         installedRegions = {};
-        list.forEach(r => { installedRegions[r.id] = r; });
+        list.forEach(r => {
+            installedRegions[r.id] = r;
+        });
 
         if (!installedRegions[BUILTIN_REGION]) {
             const builtin = await loadBuiltinRegion(BUILTIN_REGION);
             if (builtin) {
                 installedRegions[BUILTIN_REGION] = builtin;
-                if (typeof StorageManager !== 'undefined') await StorageManager.putRegion(builtin);
+                if (typeof StorageManager !== 'undefined') {
+                    await StorageManager.putRegion(builtin);
+                }
             }
         }
+
         return installedRegions;
     }
 
@@ -122,12 +149,14 @@
     async function sha256Hex(buffer) {
         const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
         return Array.from(new Uint8Array(hashBuffer))
-            .map(b => b.toString(16).padStart(2, '0')).join('');
+            .map(b => b.toString(16).padStart(2, '0'))
+            .join('');
     }
 
-    async function downloadRegion(regionId, onProgress) {
+    async function downloadRegion(regionId, onProgress, externalSignal) {
         const manifest = await getManifest();
         const meta = manifest.regions[regionId];
+
         if (!meta) throw new Error('Region not found in manifest');
 
         onProgress = onProgress || (() => {});
@@ -137,28 +166,78 @@
             const url = mirrors[provider];
             if (!url) continue;
 
-            onProgress({ state: 'preparing', source: provider, progress: 0, message: '' });
+            const controller = new AbortController();
+            const abortFromExternal = () => controller.abort();
+
+            if (externalSignal) {
+                if (externalSignal.aborted) {
+                    throw new DOMException('Download aborted', 'AbortError');
+                }
+                externalSignal.addEventListener('abort', abortFromExternal, { once: true });
+            }
+
+            const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+            onProgress({
+                state: 'preparing',
+                source: provider,
+                progress: 0,
+                received: 0,
+                total: meta.size || 0,
+                speed: 0,
+                message: ''
+            });
 
             try {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-                const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-                clearTimeout(timer);
+                const res = await fetch(url, {
+                    signal: controller.signal,
+                    cache: 'no-store'
+                });
 
                 if (!res.ok) throw new Error('HTTP ' + res.status);
+                if (!res.body) throw new Error('ReadableStream is unavailable');
 
                 const total = Number(res.headers.get('Content-Length')) || meta.size || 0;
                 const reader = res.body.getReader();
                 const chunks = [];
                 let received = 0;
+                let lastSampleTime = performance.now();
+                let lastSampleBytes = 0;
+                let speed = 0;
 
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) break;
+
                     chunks.push(value);
                     received += value.byteLength;
-                    const progress = total ? Math.min(100, Math.round((received / total) * 100)) : 0;
-                    onProgress({ state: 'downloading', source: provider, progress, received, total });
+
+                    const now = performance.now();
+                    const elapsed = (now - lastSampleTime) / 1000;
+
+                    if (elapsed >= 0.5) {
+                        speed = (received - lastSampleBytes) / elapsed;
+                        lastSampleTime = now;
+                        lastSampleBytes = received;
+                    }
+
+                    const progress = total
+                        ? Math.min(100, Math.round((received / total) * 100))
+                        : 0;
+
+                    onProgress({
+                        state: 'downloading',
+                        source: provider,
+                        progress,
+                        received,
+                        total,
+                        speed
+                    });
+                }
+
+                clearTimeout(timer);
+                if (externalSignal) {
+                    externalSignal.removeEventListener('abort', abortFromExternal);
                 }
 
                 const buffer = await new Blob(chunks).arrayBuffer();
@@ -166,41 +245,130 @@
                 if (meta.size && buffer.byteLength !== meta.size) {
                     throw new Error('Size mismatch: expected ' + meta.size + ', got ' + buffer.byteLength);
                 }
+
                 if (meta.sha256) {
                     const hash = await sha256Hex(buffer);
                     if (hash !== meta.sha256) throw new Error('Checksum mismatch');
                 }
 
-                onProgress({ state: 'installing', source: provider, progress: 100 });
+                onProgress({
+                    state: 'installing',
+                    source: provider,
+                    progress: 100,
+                    received: buffer.byteLength,
+                    total: buffer.byteLength,
+                    speed: 0
+                });
 
                 const regionData = await unpackRegionPackage(regionId, buffer, meta);
-                if (typeof StorageManager !== 'undefined') await StorageManager.putRegion(regionData);
+
+                if (typeof StorageManager !== 'undefined') {
+                    await StorageManager.putRegion(regionData);
+                }
+
                 installedRegions[regionId] = regionData;
 
-                onProgress({ state: 'completed', source: provider, progress: 100 });
+                onProgress({
+                    state: 'completed',
+                    source: provider,
+                    progress: 100,
+                    received: buffer.byteLength,
+                    total: buffer.byteLength,
+                    speed: 0
+                });
+
                 return regionData;
             } catch (error) {
+                clearTimeout(timer);
+
+                if (externalSignal && externalSignal.aborted) {
+                    throw new DOMException('Download aborted', 'AbortError');
+                }
+
                 console.warn('[RegionManager] Mirror failed:', provider, error.message);
-                onProgress({ state: 'preparing', source: provider, progress: 0, message: error.message });
+                onProgress({
+                    state: 'preparing',
+                    source: provider,
+                    progress: 0,
+                    received: 0,
+                    total: meta.size || 0,
+                    speed: 0,
+                    message: error.message
+                });
+            } finally {
+                if (externalSignal) {
+                    externalSignal.removeEventListener('abort', abortFromExternal);
+                }
             }
         }
 
-        onProgress({ state: 'failed', progress: 0 });
+        onProgress({
+            state: 'failed',
+            progress: 0,
+            received: 0,
+            total: meta.size || 0,
+            speed: 0
+        });
+
         throw new Error('All download sources failed');
     }
 
     async function unpackRegionPackage(regionId, buffer, meta) {
-        // 当前阶段地区包为 JSON；后续可在此接入 ZIP 解压。
-        const text = new TextDecoder().decode(buffer);
-        const pkg = JSON.parse(text);
+        if (typeof ZipReader === 'undefined') {
+            // 兼容旧的单 JSON 地区包。
+            const text = new TextDecoder().decode(buffer);
+            const pkg = JSON.parse(text);
 
-        if (!pkg.region) throw new Error('Invalid region package: missing region.json');
+            if (!pkg.region) {
+                throw new Error('Invalid region package: missing region.json');
+            }
+
+            return {
+                id: regionId,
+                version: meta.version || pkg.region.version || '1.2.0-beta',
+                language: meta.language || pkg.region.language || 'en',
+                data: pkg,
+                builtin: false,
+                installedAt: new Date().toISOString()
+            };
+        }
+
+        const files = await ZipReader.extractZip(buffer);
+        const regionText = ZipReader.readTextFile(files, 'region.json');
+
+        if (!regionText) {
+            throw new Error('Invalid ZIP: missing region.json');
+        }
+
+        const region = JSON.parse(regionText);
+        const templatesText = ZipReader.readTextFile(files, 'templates.json');
+        const templates = templatesText ? JSON.parse(templatesText) : [];
+        const language = meta.language || region.language || 'en';
+
+        const i18nText = ZipReader.readTextFile(files, `i18n/${language}.json`);
+        const i18n = i18nText ? JSON.parse(i18nText) : {};
+
+        const metro = {};
+        const metroPrefix = 'metro/';
+
+        Object.keys(files).forEach(fileName => {
+            const normalized = fileName.replace(/\\/g, '/');
+            if (!normalized.startsWith(metroPrefix) || !normalized.endsWith('.json')) return;
+
+            const baseName = normalized.slice(metroPrefix.length, -5);
+            metro[baseName] = JSON.parse(new TextDecoder('utf-8').decode(files[fileName]));
+        });
 
         return {
             id: regionId,
-            version: meta.version || pkg.region.version || '1.2.0-beta',
-            language: meta.language || pkg.region.language || 'en',
-            data: pkg,
+            version: meta.version || region.version || '1.2.0-beta',
+            language,
+            data: {
+                region,
+                templates,
+                metro,
+                i18n
+            },
             builtin: false,
             installedAt: new Date().toISOString()
         };
@@ -208,11 +376,16 @@
 
     async function getRegionData(regionId) {
         if (installedRegions[regionId]) return installedRegions[regionId];
-        const local = typeof StorageManager !== 'undefined' ? await StorageManager.getRegion(regionId) : null;
+
+        const local = typeof StorageManager !== 'undefined'
+            ? await StorageManager.getRegion(regionId)
+            : null;
+
         if (local) {
             installedRegions[regionId] = local;
             return local;
         }
+
         return null;
     }
 
@@ -223,6 +396,7 @@
         if (typeof I18nManager !== 'undefined') {
             I18nManager.setLanguage(data.language, (data.data.i18n) || {});
         }
+
         if (typeof TemplateManager !== 'undefined') {
             TemplateManager.applyRegion(data.data);
         }
@@ -230,7 +404,10 @@
         if (typeof StorageManager !== 'undefined') {
             await StorageManager.setConfig('currentRegion', regionId);
         }
-        try { localStorage.setItem(REGION_STORAGE_KEY, regionId); } catch (_) {}
+
+        try {
+            localStorage.setItem(REGION_STORAGE_KEY, regionId);
+        } catch (_) {}
 
         return data;
     }
@@ -242,8 +419,11 @@
         if (typeof StorageManager !== 'undefined') {
             saved = await StorageManager.getConfig('currentRegion', null);
         }
+
         if (!saved) {
-            try { saved = localStorage.getItem(REGION_STORAGE_KEY); } catch (_) {}
+            try {
+                saved = localStorage.getItem(REGION_STORAGE_KEY);
+            } catch (_) {}
         }
 
         const target = installedRegions[saved] ? saved : BUILTIN_REGION;
