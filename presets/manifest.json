@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "version": "1.2.0-beta",
+  "remoteManifestUrl": {
+    "github": "https://raw.githubusercontent.com/zhou38551/LED-Matrix-Simulator-i18n/main/manifest.json",
+    "codeberg": "https://codeberg.org/zhou38551/LED-Matrix-Simulator-i18n/raw/branch/main/manifest.json",
+    "gitee": "https://gitee.com/zhou38551/LED-Matrix-Simulator-i18n/raw/main/manifest.json"
+  },
+  "regions": {
+    "uk": {
+      "version": "1.2.0-beta",
+      "language": "en",
+      "builtin": true,
+      "minAppVersion": "1.2.0-beta"
+    }
+  }
+}
